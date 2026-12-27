@@ -237,6 +237,9 @@ export default function ChatPage() {
                   output,
                   isError,
                 });
+                if (["add_to_cart", "view_cart", "place_order"].includes(toolName)) {
+                  void refreshCart();
+                }
                 if (toolName === "preview_order" && !isError) {
                   sawPreviewThisTurn = true;
                 }
@@ -401,6 +404,9 @@ export default function ChatPage() {
                         <div className="truncate opacity-80">
                           args: {JSON.stringify(t.args)}
                         </div>
+                      )}
+                      {t.output === undefined && (
+                        <div className="animate-pulse opacity-70">running…</div>
                       )}
                       {t.output !== undefined && (
                         <div className="truncate opacity-90">

@@ -6,6 +6,7 @@ import { runAgentTurn } from "@/server/agent/run";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const schema = z.object({
   conversationId: z.string().uuid(),

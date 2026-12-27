@@ -213,6 +213,10 @@ export async function runAgentTurn(input: {
       messages,
       tools: wrappedTools,
       stopWhen: stepCountIs(8),
+      abortSignal: AbortSignal.timeout(45_000),
+      onAbort: async () => {
+        await closeClient();
+      },
       onFinish: async ({ text }) => {
         try {
           await db.insert(chatMessages).values({

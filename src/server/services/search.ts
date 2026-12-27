@@ -64,7 +64,27 @@ export async function searchRestaurants(input: SearchInput): Promise<{
   const limit = Math.min(Math.max(input.limit ?? 5, 1), 10);
   const maxPricePaise =
     input.maxPrice != null ? rupeesToPaise(input.maxPrice) : null;
-  const queryLower = input.query?.trim().toLowerCase() ?? "";
+  const FILLER = new Set([
+    "light",
+    "heavy",
+    "lunch",
+    "dinner",
+    "breakfast",
+    "meal",
+    "food",
+    "something",
+    "nice",
+    "tasty",
+    "spicy",
+    "veg",
+    "vegetarian",
+    "jain",
+  ]);
+  const queryLower = (input.query ?? "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w && !FILLER.has(w))
+    .join(" ");
   const cuisineLower = input.cuisine?.trim().toLowerCase() ?? "";
 
   // Fetch all restaurants in user's city (20 per city -> tiny, fast)
