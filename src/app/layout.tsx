@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import NavbarAuth from "@/components/NavbarAuth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -66,12 +67,7 @@ export default function RootLayout({
               >
                 Profile
               </Link>
-              <Link
-                href="/login"
-                className="ml-1 px-5 py-2 rounded-full bg-burnt-orange hover:bg-burnt-orange-hover text-deep-espresso font-semibold shadow-sm transition-colors"
-              >
-                Sign in
-              </Link>
+              <NavbarAuth />
             </nav>
           </div>
         </header>
