@@ -6,7 +6,7 @@ const envSchema = z.object({
     .string()
     .min(16, "SESSION_SECRET must be at least 16 characters"),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional().default(""),
-  LLM_MODEL: z.string().optional().default("gemini-2.5-flash"),
+  LLM_MODEL: z.string().optional().default("gemini-3.5-flash-lite"),
   APP_URL: z.string().optional().default("http://localhost:3000"),
   SIM_SPEED: z.coerce.number().positive().optional().default(1),
   FORCE_NOW: z.string().optional().default(""),

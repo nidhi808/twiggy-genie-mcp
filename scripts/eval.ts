@@ -19,9 +19,10 @@ if (fs.existsSync(envPath)) {
 // Price table as of 2026-12-27 (USD per 1M tokens)
 const PRICE_TABLE_DATE = "2026-12-27";
 const PRICE_PER_1M_USD: Record<string, { input: number; output: number }> = {
+  "gemini-3.5-flash-lite": { input: 0.1, output: 0.4 },
   "gemini-2.5-flash": { input: 0.3, output: 2.5 },
   "gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
-  default: { input: 0.3, output: 2.5 },
+  default: { input: 0.1, output: 0.4 },
 };
 
 interface IntentRow {
@@ -93,7 +94,7 @@ async function main() {
   const limit = Number(getArg("--limit") ?? "25");
   const idsArg = getArg("--ids");
   const resume = hasFlag("--resume");
-  const model = process.env.LLM_MODEL ?? "gemini-2.5-flash";
+  const model = process.env.LLM_MODEL ?? "gemini-3.5-flash-lite";
   const prices = PRICE_PER_1M_USD[model] ?? PRICE_PER_1M_USD.default!;
 
   const intentsPath = path.resolve(
