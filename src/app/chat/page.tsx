@@ -53,17 +53,95 @@ const ORDER_STEPS = [
   "DELIVERED",
 ];
 
+const TOOL_LABELS: Record<string, { running: string; done: string }> = {
+  search_restaurants: {
+    running: "Searching restaurants…",
+    done: "Searched restaurants",
+  },
+  get_menu: { running: "Checking menu…", done: "Checked menu" },
+  add_to_cart: { running: "Updating cart…", done: "Updated cart" },
+  view_cart: { running: "Checking cart…", done: "Checked cart" },
+  preview_order: { running: "Preparing preview…", done: "Order preview ready" },
+  place_order: { running: "Placing order…", done: "Placed order" },
+  track_order: { running: "Checking order status…", done: "Checked order status" },
+  cancel_order: { running: "Cancelling order…", done: "Cancelled order" },
+};
+
 function summarizeOutput(output: unknown): string {
   if (!output) return "";
-  if (typeof output === "string") return output.slice(0, 160);
+  if (typeof output === "string") return output.slice(0, 220);
   if (typeof output === "object") {
     const o = output as Record<string, unknown>;
     const content = o.content as Array<{ text?: string }> | undefined;
-    if (content?.[0]?.text) return content[0].text.slice(0, 180);
-    if (typeof o.error === "string") return o.error.slice(0, 180);
-    return JSON.stringify(output).slice(0, 160);
+    if (content?.[0]?.text) return content[0].text.slice(0, 220);
+    if (typeof o.error === "string") return o.error.slice(0, 220);
+    return JSON.stringify(output).slice(0, 220);
   }
-  return String(output).slice(0, 160);
+  return String(output).slice(0, 220);
+}
+
+function ToolStepsDisclosure({ tools }: { tools: ToolTraceItem[] }) {
+  const [open, setOpen] = useState(false);
+  const runningTool = tools.find((t) => t.output === undefined);
+  const errorCount = tools.filter((t) => t.isError).length;
+
+  const summaryLabel = runningTool
+    ? (TOOL_LABELS[runningTool.toolName]?.running ?? `Running ${runningTool.toolName}…`)
+    : errorCount > 0
+    ? `${tools.length} step${tools.length > 1 ? "s" : ""} · ${errorCount} issue${errorCount > 1 ? "s" : ""}`
+    : `${tools.length} step${tools.length > 1 ? "s" : ""} completed`;
+
+  return (
+    <div className="max-w-[90%]">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full border transition ${
+          runningTool
+            ? "bg-orange-50 border-orange-200 text-orange-700 animate-pulse"
+            : errorCount > 0
+            ? "bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100"
+            : "bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100"
+        }`}
+      >
+        <span>{summaryLabel}</span>
+        <span className="text-[10px] opacity-70">{open ? "▴" : "▾"}</span>
+      </button>
+
+      {open && (
+        <div className="mt-1.5 space-y-1.5">
+          {tools.map((t) => (
+            <div
+              key={t.id}
+              className={`text-[11px] rounded-lg border px-2.5 py-1.5 font-mono ${
+                t.isError
+                  ? "bg-red-50 border-red-200 text-red-800"
+                  : "bg-stone-50 border-stone-200 text-stone-700"
+              }`}
+            >
+              <div className="font-semibold">
+                {t.toolName}
+                {t.isError ? " (error)" : ""}
+              </div>
+              {t.args !== undefined && (
+                <div className="truncate opacity-75">
+                  args: {JSON.stringify(t.args)}
+                </div>
+              )}
+              {t.output === undefined && (
+                <div className="animate-pulse opacity-70">running…</div>
+              )}
+              {t.output !== undefined && (
+                <div className="truncate opacity-90">
+                  result: {summarizeOutput(t.output)}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function ChatPage() {
@@ -90,6 +168,26 @@ export default function ChatPage() {
     }
   }
 
+  async function clearCart() {
+    const res = await fetch("/api/cart", { method: "DELETE" });
+    if (res.ok) {
+      setHasPreview(false);
+      await refreshCart();
+    }
+  }
+
+  async function removeItem(dishId: string) {
+    const res = await fetch("/api/cart/items", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ dishId, quantity: 0, mode: "set" }),
+    });
+    if (res.ok) {
+      setHasPreview(false);
+      await refreshCart();
+    }
+  }
+
   useEffect(() => {
     refreshCart();
   }, []);
@@ -98,7 +196,6 @@ export default function ChatPage() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, liveOrder]);
 
-  // Live SSE order tracking once an order is placed
   useEffect(() => {
     if (!liveOrder?.orderId) return;
     if (liveOrder.status === "DELIVERED" || liveOrder.status === "CANCELLED") {
@@ -244,8 +341,9 @@ export default function ChatPage() {
                   sawPreviewThisTurn = true;
                 }
                 if (toolName === "place_order" && !isError) {
-                  const structured = (output as { structuredContent?: { order_id?: string } })
-                    ?.structuredContent;
+                  const structured = (
+                    output as { structuredContent?: { order_id?: string } }
+                  )?.structuredContent;
                   if (structured?.order_id) {
                     placedOrderId = structured.order_id;
                   }
@@ -338,7 +436,7 @@ export default function ChatPage() {
           <div>
             <h1 className="font-bold text-stone-900">Genie Assistant</h1>
             <p className="text-xs text-stone-500">
-              English & Hinglish · Uses live MCP tools · Waits for explicit “yes”
+              English & Hinglish · Waits for your explicit “yes” before ordering
             </p>
           </div>
           {cart?.applied_constraints && (
@@ -386,48 +484,27 @@ export default function ChatPage() {
               }`}
             >
               {m.tools && m.tools.length > 0 && (
-                <div className="max-w-[90%] space-y-1">
-                  {m.tools.map((t) => (
-                    <div
-                      key={t.id}
-                      className={`text-xs rounded-lg border px-2.5 py-1.5 font-mono ${
-                        t.isError
-                          ? "bg-red-50 border-red-200 text-red-800"
-                          : "bg-stone-50 border-stone-200 text-stone-700"
-                      }`}
-                    >
-                      <div className="font-semibold">
-                        Tool: {t.toolName}
-                        {t.isError ? " (error)" : ""}
-                      </div>
-                      {t.args !== undefined && (
-                        <div className="truncate opacity-80">
-                          args: {JSON.stringify(t.args)}
-                        </div>
-                      )}
-                      {t.output === undefined && (
-                        <div className="animate-pulse opacity-70">running…</div>
-                      )}
-                      {t.output !== undefined && (
-                        <div className="truncate opacity-90">
-                          result: {summarizeOutput(t.output)}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                <ToolStepsDisclosure tools={m.tools} />
+              )}
+              {(m.text || (m.role === "assistant" && streaming && i === messages.length - 1)) && (
+                <div
+                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
+                    m.role === "user"
+                      ? "bg-orange-600 text-white"
+                      : m.error
+                      ? "bg-red-50 border border-red-200 text-red-800"
+                      : "bg-stone-100 text-stone-900"
+                  }`}
+                >
+                  {m.text || (
+                    <span className="inline-flex items-center gap-1 text-stone-500">
+                      <span className="h-1.5 w-1.5 rounded-full bg-stone-400 animate-bounce" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-stone-400 animate-bounce [animation-delay:120ms]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-stone-400 animate-bounce [animation-delay:240ms]" />
+                    </span>
+                  )}
                 </div>
               )}
-              <div
-                className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
-                  m.role === "user"
-                    ? "bg-orange-600 text-white"
-                    : m.error
-                    ? "bg-red-50 border border-red-200 text-red-800"
-                    : "bg-stone-100 text-stone-900"
-                }`}
-              >
-                {m.text || (streaming ? "Thinking..." : "")}
-              </div>
             </div>
           ))}
 
@@ -519,11 +596,22 @@ export default function ChatPage() {
       <aside className="bg-white border border-stone-200 rounded-2xl p-4 flex flex-col shadow-sm overflow-y-auto">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-bold text-stone-900">Live Cart</h2>
-          {cart?.eta_minutes != null && (
-            <span className="text-xs font-medium text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full">
-              ~{cart.eta_minutes} min
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {cart?.eta_minutes != null && (
+              <span className="text-xs font-medium text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full">
+                ~{cart.eta_minutes} min
+              </span>
+            )}
+            {cart && cart.items.length > 0 && (
+              <button
+                type="button"
+                onClick={clearCart}
+                className="text-[11px] font-medium text-red-600 hover:text-red-700 underline"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
 
         {!cart || cart.items.length === 0 ? (
@@ -541,7 +629,7 @@ export default function ChatPage() {
               {cart.items.map((item) => (
                 <li
                   key={item.dish_id}
-                  className="py-2 flex justify-between gap-2 text-sm"
+                  className="py-2 flex items-center justify-between gap-2 text-sm"
                 >
                   <div>
                     <div className="font-medium text-stone-900">{item.name}</div>
@@ -549,7 +637,17 @@ export default function ChatPage() {
                       {item.quantity} × ₹{item.unit_price}
                     </div>
                   </div>
-                  <div className="font-semibold">₹{item.line_total}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold">₹{item.line_total}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.dish_id)}
+                      aria-label={`Remove ${item.name}`}
+                      className="text-stone-400 hover:text-red-600 text-xs px-1"
+                    >
+                      ×
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
