@@ -93,10 +93,20 @@ export function buildMcpServer(userId: string): McpServer {
           excludeAllergens: args.exclude_allergens,
           limit: args.limit,
         });
+        const lines = res.restaurants.map(
+          (r) =>
+            `- ${r.name} (id=${r.id}, cuisine=${r.cuisines.join("/")}, rating=${r.rating ?? "n/a"}, eta=${r.eta_minutes}m): ` +
+            r.matching_dishes
+              .map(
+                (d) =>
+                  `${d.name} [id=${d.id}, ₹${d.price}, ${d.veg_type}${d.is_jain ? ", jain" : ""}, spice=${d.spice_level ?? "?"}]`
+              )
+              .join("; ")
+        );
         return {
           summary:
             res.restaurants.length > 0
-              ? `Found ${res.restaurants.length} open restaurant(s) matching your criteria.`
+              ? `Found ${res.restaurants.length} open restaurant(s) (diet=${res.applied_constraints.diet}, excluded=${res.applied_constraints.allergens.join(",") || "none"}):\n${lines.join("\n")}`
               : (res.note ?? "No matching restaurants found."),
           data: res,
         };
@@ -122,8 +132,12 @@ export function buildMcpServer(userId: string): McpServer {
           maxPrice: args.max_price,
           includeBlocked: args.include_blocked ?? false,
         });
+        const dishLines = res.dishes.slice(0, 15).map(
+          (d) =>
+            `- ${d.name} (id=${d.id}, ₹${d.price}, ${d.veg_type}${d.is_jain ? ", jain" : ""}, spice=${d.spice_level ?? "?"}, prep=${d.prep_minutes}m, allowed=${d.allowed}${d.blocked_reason ? ` reason="${d.blocked_reason}"` : ""})`
+        );
         return {
-          summary: `${res.restaurant.name} (${res.restaurant.is_open ? "open" : "closed"}): ${res.dishes.length} dish(es).`,
+          summary: `${res.restaurant.name} (id=${res.restaurant.id}, ${res.restaurant.is_open ? "open" : "closed"}): ${res.dishes.length} dish(es).\n${dishLines.join("\n")}`,
           data: res,
         };
       })
@@ -149,8 +163,11 @@ export function buildMcpServer(userId: string): McpServer {
           excludeAllergens: args.exclude_allergens,
           replaceCart: args.replace_cart,
         });
+        const itemLines = cart.items.map(
+          (i) => `${i.quantity}x ${i.name} (id=${i.dish_id}, ₹${i.line_total})`
+        );
         return {
-          summary: `Cart updated: ${cart.items.length} item(s), total ₹${cart.total} (budget ₹${cart.budget}).`,
+          summary: `Cart updated (${cart.restaurant?.name ?? "empty"}): ${itemLines.join(", ") || "empty"}. Total ₹${cart.total} / budget ₹${cart.budget}, ETA ${cart.eta_minutes ?? "?"} min.`,
           data: { cart: presentCart(cart) },
         };
       })
@@ -167,10 +184,13 @@ export function buildMcpServer(userId: string): McpServer {
     async () =>
       runTool("view_cart", userId, async () => {
         const cart = await getCart(userId);
+        const itemLines = cart.items.map(
+          (i) => `${i.quantity}x ${i.name} (id=${i.dish_id}, ₹${i.line_total})`
+        );
         return {
           summary:
             cart.items.length > 0
-              ? `Cart has ${cart.items.length} item(s) from ${cart.restaurant?.name ?? "restaurant"}, total ₹${cart.total}.`
+              ? `Cart (${cart.restaurant?.name ?? "restaurant"}): ${itemLines.join(", ")}. Total ₹${cart.total} / budget ₹${cart.budget}, ETA ${cart.eta_minutes ?? "?"} min.`
               : "Cart is empty.",
           data: { cart: presentCart(cart) },
         };
@@ -188,8 +208,11 @@ export function buildMcpServer(userId: string): McpServer {
     async () =>
       runTool("preview_order", userId, async () => {
         const preview = await previewOrder(userId);
+        const itemLines = preview.cart.items.map(
+          (i) => `${i.quantity}x ${i.name} (₹${i.line_total})`
+        );
         return {
-          summary: `Preview ready: ₹${preview.cart.total}, ETA ${preview.cart.eta_minutes ?? "?"} min, confirmation_id=${preview.confirmation_id}${preview.high_value ? " (high value > ₹2,000: will require a second confirmation)" : ""}.`,
+          summary: `Preview ready from ${preview.cart.restaurant?.name ?? "restaurant"}: ${itemLines.join(", ")}. Total ₹${preview.cart.total}, ETA ${preview.cart.eta_minutes ?? "?"} min, address="${preview.delivery_address}", confirmation_id=${preview.confirmation_id}${preview.high_value ? " (high value > ₹2,000: will require a second confirmation)" : ""}.`,
           data: {
             confirmation_id: preview.confirmation_id,
             cart: presentCart(preview.cart),
