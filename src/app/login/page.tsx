@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, googleProvider } from "@/lib/firebase";
 
@@ -126,6 +127,9 @@ export default function LoginPage() {
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="bg-warm-cream border border-outline rounded-[24px] p-7 shadow-[0_16px_40px_-12px_rgba(56,35,23,0.14)]">
+        <div className="mb-4 flex justify-center">
+          <BrandLogo variant="full" surface="light" className="h-14 w-auto" />
+        </div>
         <h1 className="font-headline text-2xl font-semibold text-deep-espresso mb-1">
           Sign in to Twiggy Genie
         </h1>

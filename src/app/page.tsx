@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 
 const CUISINES = [
   { name: "South Indian", desc: "Dosa, Idli & Sambar", bg: "bg-warm-cream" },
@@ -43,6 +44,7 @@ export default function HomePage() {
       <section className="rounded-[28px] bg-apricot-peach border border-outline p-8 md:p-12 shadow-[0_16px_40px_-12px_rgba(56,35,23,0.16)]">
         <div className="grid lg:grid-cols-[1.2fr_0.95fr] gap-10 items-center">
           <div className="space-y-5">
+            <BrandLogo variant="full" surface="light" className="h-14 md:h-16 w-auto" />
             <span className="inline-flex items-center gap-2 bg-warm-cream text-deep-espresso border border-outline text-xs font-semibold px-3.5 py-1.5 rounded-full">
               120 kitchens · 3,000 dishes · 6 Indian cities
             </span>

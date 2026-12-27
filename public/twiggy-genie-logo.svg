@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 112" width="420" height="112">
+  <!-- Icon background -->
+  <circle cx="55" cy="55" r="47" fill="#FFF5E8"/>
+  <circle cx="55" cy="55" r="39" fill="none" stroke="#382317" stroke-width="3"/>
+
+  <!-- Food bowl -->
+  <path d="M28 57 Q55 83 82 57 L76 75 Q55 91 34 75 Z"
+        fill="#E98232"/>
+  <path d="M30 55 Q55 68 80 55"
+        fill="none" stroke="#382317" stroke-width="3"
+        stroke-linecap="round"/>
+
+  <!-- Magical fresh leaf -->
+  <path d="M55 51 C49 38 63 33 62 22 C77 31 74 43 63 50"
+        fill="none" stroke="#66865A" stroke-width="4"
+        stroke-linecap="round"/>
+  <path d="M60 36 Q46 24 43 39 Q50 47 60 36Z"
+        fill="#66865A"/>
+
+  <!-- Genie sparkle -->
+  <path d="M70 21 L73 13 L76 21 L84 24 L76 27 L73 35 L70 27 L62 24Z"
+        fill="#E98232"/>
+
+  <!-- Wordmark -->
+  <text x="112" y="60"
+        font-size="43" font-weight="800"
+        font-family="Poppins, Inter, sans-serif"
+        fill="#382317" letter-spacing="-2">twiggy</text>
+
+  <text x="266" y="60"
+        font-size="43" font-weight="800"
+        font-family="Poppins, Inter, sans-serif"
+        fill="#E98232" letter-spacing="-2">genie</text>
+
+  <!-- Tagline -->
+  <text x="115" y="83"
+        font-size="11" font-weight="600"
+        font-family="Inter, sans-serif"
+        fill="#382317" letter-spacing="2.4">
+    YOUR AI FOOD COMPANION
+  </text>
+</svg>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 import { signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, googleProvider } from "@/lib/firebase";
 import LocationPicker from "@/components/LocationPicker";
@@ -117,6 +118,9 @@ export default function SignupPage() {
   return (
     <div className="max-w-lg mx-auto px-4 py-10">
       <div className="bg-warm-cream border border-outline rounded-[24px] p-7 shadow-[0_16px_40px_-12px_rgba(56,35,23,0.14)]">
+        <div className="mb-4 flex justify-center">
+          <BrandLogo variant="full" surface="light" className="h-14 w-auto" />
+        </div>
         <h1 className="font-headline text-2xl font-semibold text-deep-espresso mb-1">Create your Twiggy profile</h1>
         <p className="text-sm text-on-surface-muted mb-6">
           Guardrails use your diet, allergens, city, and budget on every order.

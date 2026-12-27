@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import BrandLogo from "@/components/BrandLogo";
 
 interface ToolTraceItem {
   id: string;
@@ -537,11 +538,14 @@ export default function ChatPage() {
       {/* Chat panel */}
       <div className="flex flex-col bg-warm-cream border border-outline rounded-[24px] overflow-hidden shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)]">
         <div className="px-5 py-3.5 bg-apricot-peach/60 border-b border-outline flex items-center justify-between gap-2">
-          <div>
-            <h1 className="font-headline font-semibold text-deep-espresso">Genie AI Chat</h1>
-            <p className="text-xs text-on-surface-muted">
-              English & Hinglish · Waits for your explicit “yes” before ordering
-            </p>
+          <div className="flex items-center gap-3 min-w-0">
+            <BrandLogo variant="icon" surface="light" className="h-10 w-10" />
+            <div className="min-w-0">
+              <h1 className="font-headline font-semibold text-deep-espresso">Genie AI Chat</h1>
+              <p className="text-xs text-on-surface-muted truncate">
+                English &amp; Hinglish · Waits for your explicit “yes” before ordering
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {cart?.applied_constraints && (

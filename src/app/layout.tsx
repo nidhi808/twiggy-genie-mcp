@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import NavbarAuth from "@/components/NavbarAuth";
+import BrandLogo from "@/components/BrandLogo";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Twiggy Genie — Order Food via AI & MCP",
   description:
     "Warm, appetizing AI food ordering powered by MCP with code-enforced diet, allergen, budget, and confirmation guardrails.",
+  icons: {
+    icon: "/twiggy-genie-icon.svg",
+    apple: "/twiggy-genie-icon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -37,13 +42,14 @@ export default function RootLayout({
           <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
             <Link
               href="/"
-              className="flex items-center gap-2.5 font-headline font-bold text-xl tracking-tight text-deep-espresso"
+              className="flex items-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burnt-orange rounded-md"
+              aria-label="Twiggy Genie Home"
             >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-burnt-orange text-deep-espresso font-bold text-sm shadow-sm">
-                TG
+              <span className="hidden sm:inline-flex">
+                <BrandLogo variant="full" surface="light" className="h-11 w-auto" />
               </span>
-              <span>
-                Twiggy <span className="text-burnt-orange">Genie</span>
+              <span className="inline-flex sm:hidden">
+                <BrandLogo variant="icon" surface="light" className="h-10 w-10" />
               </span>
             </Link>
             <nav className="flex items-center gap-1 sm:gap-2 text-sm font-semibold text-deep-espresso">
@@ -94,6 +100,30 @@ export default function RootLayout({
           </div>
         </header>
         <main className="flex-1">{children}</main>
+        <footer className="bg-deep-espresso text-on-deep-espresso border-t border-outline-strong/20 mt-12">
+          <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <Link href="/" aria-label="Twiggy Genie Home" className="inline-flex">
+              <BrandLogo variant="full" surface="dark" className="h-11 w-auto" />
+            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-warm-cream/85">
+              <Link href="/discover" className="hover:text-golden-yellow transition-colors">
+                Discover
+              </Link>
+              <Link href="/chat" className="hover:text-golden-yellow transition-colors">
+                Genie Chat
+              </Link>
+              <Link href="/orders" className="hover:text-golden-yellow transition-colors">
+                Your Orders
+              </Link>
+              <Link href="/settings" className="hover:text-golden-yellow transition-colors">
+                Settings &amp; MCP
+              </Link>
+            </div>
+            <p className="text-xs text-warm-cream/70">
+              MCP-powered ordering · Guardrails in code
+            </p>
+          </div>
+        </footer>
       </body>
     </html>
   );

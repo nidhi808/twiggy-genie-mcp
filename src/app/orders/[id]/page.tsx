@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 
 interface OrderItem {
   dish_id: string;
@@ -153,6 +154,7 @@ export default function LiveOrderTrackingPage() {
       <section className="bg-apricot-peach rounded-[28px] border border-outline shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)] p-6 lg:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
+            <BrandLogo variant="icon" surface="light" className="h-9 w-9" />
             <span className="bg-warm-cream border border-outline px-3 py-1 rounded-full font-mono text-xs text-deep-espresso">
               Order #{order.order_id.slice(0, 8)}
             </span>
