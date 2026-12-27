@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import LocationPicker from "@/components/LocationPicker";
 
-const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
 const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
 const COMMON_ALLERGENS = [
   "peanut",
@@ -84,38 +84,20 @@ export default function ProfilePage() {
           </div>
         )}
         <form onSubmit={save} className="space-y-4">
-          <div className="grid sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">Name</label>
-              <input
-                value={profile.name ?? ""}
-                onChange={(e) => setProfile({ ...profile, name: e.target.value })}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">City</label>
-              <select
-                value={profile.city}
-                onChange={(e) => setProfile({ ...profile, city: e.target.value })}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
-              >
-                {CITIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Address</label>
+            <label className="block text-sm font-medium mb-1">Name</label>
             <input
-              value={profile.address}
-              onChange={(e) => setProfile({ ...profile, address: e.target.value })}
+              value={profile.name ?? ""}
+              onChange={(e) => setProfile({ ...profile, name: e.target.value })}
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
             />
           </div>
+          <LocationPicker
+            value={{ city: profile.city, address: profile.address }}
+            onChange={(next) =>
+              setProfile({ ...profile, city: next.city, address: next.address })
+            }
+          />
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium mb-1">Diet</label>

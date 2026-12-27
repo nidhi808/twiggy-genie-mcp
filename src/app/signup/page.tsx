@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signInWithPopup } from "firebase/auth";
 import { getFirebaseAuth, googleProvider } from "@/lib/firebase";
+import LocationPicker from "@/components/LocationPicker";
 
-const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
 const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
 const COMMON_ALLERGENS = [
   "peanut",
@@ -146,30 +146,21 @@ export default function SignupPage() {
           <div className="flex-grow border-t border-stone-200" />
         </div>
         <form onSubmit={onSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium mb-1">Name</label>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">City</label>
-              <select
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
-              >
-                {CITIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Name</label>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
+            />
           </div>
+          <LocationPicker
+            value={{ city, address }}
+            onChange={(next) => {
+              setCity(next.city);
+              setAddress(next.address);
+            }}
+          />
           <div>
             <label className="block text-sm font-medium mb-1">Email</label>
             <input
@@ -190,17 +181,6 @@ export default function SignupPage() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Delivery Address
-            </label>
-            <input
-              required
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"
             />
           </div>
