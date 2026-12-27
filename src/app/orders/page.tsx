@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 interface OrderSummary {
   order_id: string;
@@ -99,14 +100,22 @@ export default function OrdersPage() {
                     ))}
                   </div>
                 )}
-                {(o.status === "PLACED" || o.status === "ACCEPTED") && (
-                  <button
-                    onClick={() => cancel(o.order_id)}
-                    className="text-xs px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50"
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href={`/orders/${o.order_id}`}
+                    className="text-xs px-3.5 py-1.5 rounded-full bg-burnt-orange hover:bg-burnt-orange-hover text-deep-espresso font-semibold"
                   >
-                    Cancel order
-                  </button>
-                )}
+                    Track live →
+                  </Link>
+                  {(o.status === "PLACED" || o.status === "ACCEPTED") && (
+                    <button
+                      onClick={() => cancel(o.order_id)}
+                      className="text-xs px-3 py-1.5 rounded-full border border-red-300 text-red-700 hover:bg-red-50"
+                    >
+                      Cancel order
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}

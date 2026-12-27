@@ -35,3 +35,35 @@ body {
 h1, h2, h3, .font-headline {
   font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
 }
+
+@keyframes tg-pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(233, 130, 50, 0.45); transform: scale(1); }
+  50% { box-shadow: 0 0 0 8px rgba(233, 130, 50, 0); transform: scale(1.06); }
+}
+@keyframes tg-wheel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes tg-scooter-ride {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-2.5px) rotate(-1.5deg); }
+}
+@keyframes tg-steam-rise {
+  0% { opacity: 0.25; transform: translateY(2px); }
+  50% { opacity: 0.9; transform: translateY(-2px); }
+  100% { opacity: 0.25; transform: translateY(2px); }
+}
+.tg-active-dot {
+  animation: tg-pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.tg-scooter-moving {
+  animation: tg-scooter-ride 1.2s ease-in-out infinite;
+}
+.tg-scooter-moving .tg-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tg-wheel-spin 0.85s linear infinite;
+}
+.tg-prep-steam {
+  animation: tg-steam-rise 1.6s ease-in-out infinite;
+}
