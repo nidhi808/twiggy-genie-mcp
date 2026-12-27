@@ -27,6 +27,7 @@ export default function SignupPage() {
   const [address, setAddress] = useState("MG Road, Bengaluru");
   const [diet, setDiet] = useState<(typeof DIETS)[number]>("veg");
   const [allergens, setAllergens] = useState<string[]>([]);
+  const [customAllergen, setCustomAllergen] = useState("");
   const [budget, setBudget] = useState(500);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -35,6 +36,16 @@ export default function SignupPage() {
     setAllergens((prev) =>
       prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]
     );
+  }
+
+  function addCustomAllergen() {
+    const items = customAllergen
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (items.length === 0) return;
+    setAllergens((prev) => [...new Set([...prev, ...items])]);
+    setCustomAllergen("");
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -225,21 +236,56 @@ export default function SignupPage() {
           </div>
           <div>
             <label className="block text-sm font-medium mb-2">Allergens</label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 mb-2.5">
               {COMMON_ALLERGENS.map((a) => (
                 <button
                   type="button"
                   key={a}
                   onClick={() => toggleAllergen(a)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium border ${
+                  className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
                     allergens.includes(a)
                       ? "bg-red-600 text-white border-red-600"
-                      : "bg-white text-stone-700 border-stone-300"
+                      : "bg-white text-stone-700 border-stone-300 hover:bg-stone-50"
                   }`}
                 >
                   {a}
                 </button>
               ))}
+              {allergens
+                .filter((a) => !COMMON_ALLERGENS.includes(a))
+                .map((a) => (
+                  <button
+                    type="button"
+                    key={a}
+                    onClick={() => toggleAllergen(a)}
+                    title="Click to remove"
+                    className="px-3 py-1 rounded-full text-xs font-medium border bg-red-600 text-white border-red-600 hover:bg-red-700 transition"
+                  >
+                    {a} ×
+                  </button>
+                ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Add custom allergen (e.g. sesame, mustard)..."
+                value={customAllergen}
+                onChange={(e) => setCustomAllergen(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addCustomAllergen();
+                  }
+                }}
+                className="flex-1 rounded-lg border border-stone-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+              />
+              <button
+                type="button"
+                onClick={addCustomAllergen}
+                className="px-3.5 py-1.5 rounded-lg bg-stone-200 hover:bg-stone-300 text-stone-800 text-sm font-medium transition"
+              >
+                Add
+              </button>
             </div>
           </div>
           <button
