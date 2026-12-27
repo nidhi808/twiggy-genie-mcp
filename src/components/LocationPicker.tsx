@@ -22,6 +22,7 @@ const LOCATION_TREE: Record<
     },
     Maharashtra: {
       "Mumbai Suburban": ["Mumbai"],
+      Thane: ["Mumbai"],
       Pune: ["Pune"],
     },
     Delhi: {
@@ -79,13 +80,18 @@ export default function LocationPicker({ value, onChange }: LocationPickerProps)
   const [country, setCountry] = useState("India");
   const [state, setState] = useState(initial.state);
   const [district, setDistrict] = useState(initial.district);
+  const [displayCity, setDisplayCity] = useState(value.city);
   const [pincode, setPincode] = useState("");
   const [pinLoading, setPinLoading] = useState(false);
   const [pinStatus, setPinStatus] = useState<string | null>(null);
 
-  const states = Object.keys(LOCATION_TREE[country] ?? {});
-  const districts = Object.keys(LOCATION_TREE[country]?.[state] ?? {});
-  const cities = LOCATION_TREE[country]?.[state]?.[district] ?? SUPPORTED_CITIES;
+  const states = [...new Set([...Object.keys(LOCATION_TREE[country] ?? {}), state])];
+  const districts = [
+    ...new Set([...Object.keys(LOCATION_TREE[country]?.[state] ?? {}), district]),
+  ];
+  const baseCities =
+    LOCATION_TREE[country]?.[state]?.[district] ?? SUPPORTED_CITIES;
+  const cities = [...new Set([...baseCities, displayCity])];
 
   async function lookupPincode() {
     const clean = pincode.replace(/\D/g, "").slice(0, 6);
@@ -112,24 +118,31 @@ export default function LocationPicker({ value, onChange }: LocationPickerProps)
         return;
       }
 
-      const matched = mapToSupportedCity(po.District, po.State, po.Name);
-      setCountry("India");
-      if (matched) {
-        const inferred = inferStateAndDistrict(matched);
-        setState(inferred.state);
-        setDistrict(inferred.district);
-        onChange({
-          city: matched,
-          address: `${po.Name}, ${po.District}, ${po.State} - ${clean}`,
-        });
-        setPinStatus(`Detected: ${po.Name}, ${po.District}, ${po.State} (Twiggy city: ${matched})`);
-      } else {
-        onChange({
-          city: value.city,
-          address: `${po.Name}, ${po.District}, ${po.State} - ${clean}`,
-        });
+      const detectedCountry = po.Country || "India";
+      const detectedState = po.State;
+      const detectedDistrict = po.District;
+      const detectedArea = po.Name;
+      const matchedHub = mapToSupportedCity(
+        detectedDistrict,
+        detectedState,
+        detectedArea
+      );
+
+      setCountry(detectedCountry);
+      setState(detectedState);
+      setDistrict(detectedDistrict);
+      setDisplayCity(detectedArea);
+
+      const formattedAddress = `${detectedArea}, ${detectedDistrict}, ${detectedState} - ${clean}`;
+      if (matchedHub) {
+        onChange({ city: matchedHub, address: formattedAddress });
         setPinStatus(
-          `Found ${po.Name}, ${po.District}, ${po.State}. Delivery is currently active in the 6 metro cities; kept ${value.city}.`
+          `Detected: ${detectedArea}, ${detectedDistrict}, ${detectedState} · Twiggy delivery hub: ${matchedHub}`
+        );
+      } else {
+        onChange({ city: value.city, address: formattedAddress });
+        setPinStatus(
+          `Detected: ${detectedArea}, ${detectedDistrict}, ${detectedState}. Twiggy delivers in the 6 metro hubs; using ${value.city}.`
         );
       }
     } catch {
@@ -152,7 +165,7 @@ export default function LocationPicker({ value, onChange }: LocationPickerProps)
           type="text"
           inputMode="numeric"
           maxLength={6}
-          placeholder="Enter 6-digit pincode (e.g. 560001)"
+          placeholder="Enter 6-digit pincode (e.g. 421601)"
           value={pincode}
           onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           onKeyDown={(e) => {
@@ -189,7 +202,7 @@ export default function LocationPicker({ value, onChange }: LocationPickerProps)
             onChange={(e) => setCountry(e.target.value)}
             className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
           >
-            {Object.keys(LOCATION_TREE).map((c) => (
+            {[...new Set([...Object.keys(LOCATION_TREE), country])].map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
@@ -205,11 +218,14 @@ export default function LocationPicker({ value, onChange }: LocationPickerProps)
             onChange={(e) => {
               const nextState = e.target.value;
               setState(nextState);
-              const nextDist = Object.keys(LOCATION_TREE[country]?.[nextState] ?? {})[0] ?? "";
+              const nextDist =
+                Object.keys(LOCATION_TREE[country]?.[nextState] ?? {})[0] ?? "";
               setDistrict(nextDist);
               const nextCity =
                 LOCATION_TREE[country]?.[nextState]?.[nextDist]?.[0] ?? value.city;
-              onChange({ ...value, city: nextCity });
+              setDisplayCity(nextCity);
+              const hub = mapToSupportedCity(nextDist, nextState, nextCity);
+              if (hub) onChange({ ...value, city: hub });
             }}
             className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
           >
@@ -231,7 +247,9 @@ export default function LocationPicker({ value, onChange }: LocationPickerProps)
               setDistrict(nextDist);
               const nextCity =
                 LOCATION_TREE[country]?.[state]?.[nextDist]?.[0] ?? value.city;
-              onChange({ ...value, city: nextCity });
+              setDisplayCity(nextCity);
+              const hub = mapToSupportedCity(nextDist, state, nextCity);
+              if (hub) onChange({ ...value, city: hub });
             }}
             className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
           >
@@ -244,11 +262,16 @@ export default function LocationPicker({ value, onChange }: LocationPickerProps)
         </div>
         <div>
           <label className="block text-xs font-medium text-stone-600 mb-1">
-            City
+            City / Area
           </label>
           <select
-            value={value.city}
-            onChange={(e) => onChange({ ...value, city: e.target.value })}
+            value={displayCity}
+            onChange={(e) => {
+              const nextCity = e.target.value;
+              setDisplayCity(nextCity);
+              const hub = mapToSupportedCity(district, state, nextCity);
+              if (hub) onChange({ ...value, city: hub });
+            }}
             className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
           >
             {cities.map((c) => (
