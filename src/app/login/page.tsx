@@ -3,16 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-
-const ERROR_MESSAGES: Record<string, string> = {
-  google_not_configured:
-    "Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to .env (or use Email / Demo Guest).",
-  google_state_invalid: "Google Sign-In session expired. Please try again.",
-  google_token_failed: "Could not complete Google token exchange.",
-  google_profile_failed: "Could not fetch your Google profile.",
-  google_email_unverified: "Your Google email is not verified.",
-  google_callback_error: "Google Sign-In failed. Please try again.",
-};
+import { signInWithPopup } from "firebase/auth";
+import { getFirebaseAuth, googleProvider } from "@/lib/firebase";
 
 function GoogleIcon() {
   return (
@@ -43,14 +35,50 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
 
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("error");
     if (code) {
-      setError(ERROR_MESSAGES[code] ?? "Sign-in failed. Please try again.");
+      setError("Sign-in failed. Please try again.");
     }
   }, []);
+
+  async function continueWithGoogle() {
+    setError(null);
+    setGoogleLoading(true);
+    try {
+      const auth = getFirebaseAuth();
+      const cred = await signInWithPopup(auth, googleProvider);
+      const idToken = await cred.user.getIdToken();
+      const res = await fetch("/api/auth/firebase", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error?.message ?? "Google sign-in verification failed.");
+        return;
+      }
+      router.push(data?.isNew ? "/profile" : "/chat");
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes("auth/configuration-not-found") || msg.includes("auth/operation-not-allowed")) {
+        setError(
+          "Enable Google Sign-In in Firebase Console (Authentication → Sign-in method → Google) for project twiggy-genie-mcp."
+        );
+      } else if (msg.includes("auth/popup-closed-by-user")) {
+        setError(null);
+      } else {
+        setError(msg || "Google sign-in failed.");
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -110,13 +138,15 @@ export default function LoginPage() {
         )}
 
         <div className="space-y-2.5 mb-5">
-          <a
-            href="/api/auth/google"
-            className="w-full py-2.5 px-4 rounded-lg border border-stone-300 bg-white text-stone-800 text-sm font-semibold hover:bg-stone-50 flex items-center justify-center gap-2.5 transition"
+          <button
+            type="button"
+            onClick={continueWithGoogle}
+            disabled={googleLoading}
+            className="w-full py-2.5 px-4 rounded-lg border border-stone-300 bg-white text-stone-800 text-sm font-semibold hover:bg-stone-50 flex items-center justify-center gap-2.5 transition disabled:opacity-50"
           >
             <GoogleIcon />
-            Continue with Google
-          </a>
+            {googleLoading ? "Signing in with Google..." : "Continue with Google"}
+          </button>
           <button
             type="button"
             onClick={continueAsGuest}

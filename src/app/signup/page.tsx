@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { signInWithPopup } from "firebase/auth";
+import { getFirebaseAuth, googleProvider } from "@/lib/firebase";
 
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Pune", "Chennai"];
 const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
@@ -68,6 +70,39 @@ export default function SignupPage() {
     }
   }
 
+  async function continueWithGoogle() {
+    setError(null);
+    setLoading(true);
+    try {
+      const auth = getFirebaseAuth();
+      const cred = await signInWithPopup(auth, googleProvider);
+      const idToken = await cred.user.getIdToken();
+      const res = await fetch("/api/auth/firebase", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error?.message ?? "Google sign-up verification failed.");
+        return;
+      }
+      router.push(data?.isNew ? "/profile" : "/chat");
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!msg.includes("auth/popup-closed-by-user")) {
+        setError(
+          msg.includes("auth/configuration-not-found") || msg.includes("auth/operation-not-allowed")
+            ? "Enable Google Sign-In in Firebase Console (Authentication → Sign-in method → Google) for project twiggy-genie-mcp."
+            : msg || "Google sign-up failed."
+        );
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="max-w-lg mx-auto px-4 py-10">
       <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
@@ -80,9 +115,11 @@ export default function SignupPage() {
             {error}
           </div>
         )}
-        <a
-          href="/api/auth/google"
-          className="w-full mb-4 py-2.5 px-4 rounded-lg border border-stone-300 bg-white text-stone-800 text-sm font-semibold hover:bg-stone-50 flex items-center justify-center gap-2.5 transition"
+        <button
+          type="button"
+          onClick={continueWithGoogle}
+          disabled={loading}
+          className="w-full mb-4 py-2.5 px-4 rounded-lg border border-stone-300 bg-white text-stone-800 text-sm font-semibold hover:bg-stone-50 flex items-center justify-center gap-2.5 transition disabled:opacity-50"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
             <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
@@ -91,7 +128,7 @@ export default function SignupPage() {
             <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
           </svg>
           Sign up with Google
-        </a>
+        </button>
         <div className="relative flex items-center mb-4">
           <div className="flex-grow border-t border-stone-200" />
           <span className="mx-3 text-xs uppercase tracking-wider text-stone-400">or email</span>
