@@ -83,6 +83,12 @@ export default function RootLayout({
               >
                 Profile
               </Link>
+              <Link
+                href="/settings"
+                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+              >
+                Settings
+              </Link>
               <NavbarAuth />
             </nav>
           </div>
