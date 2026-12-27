@@ -125,9 +125,11 @@ export default function LoginPage() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
-        <h1 className="text-2xl font-bold mb-1">Sign in to Twiggy Genie</h1>
-        <p className="text-sm text-stone-500 mb-6">
+      <div className="bg-warm-cream border border-outline rounded-[24px] p-7 shadow-[0_16px_40px_-12px_rgba(56,35,23,0.14)]">
+        <h1 className="font-headline text-2xl font-semibold text-deep-espresso mb-1">
+          Sign in to Twiggy Genie
+        </h1>
+        <p className="text-sm text-on-surface-muted mb-6">
           Use your account to chat with Genie and manage MCP tokens.
         </p>
 

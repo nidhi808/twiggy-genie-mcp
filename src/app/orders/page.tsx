@@ -68,7 +68,7 @@ export default function OrdersPage() {
             return (
               <div
                 key={o.order_id}
-                className="bg-white border border-stone-200 rounded-xl p-5 shadow-sm"
+                className="bg-warm-cream border border-outline rounded-[20px] p-5 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.10)]"
               >
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div>

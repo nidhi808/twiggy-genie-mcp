@@ -535,24 +535,24 @@ export default function ChatPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-4 grid md:grid-cols-[1fr_340px] gap-4 h-[calc(100vh-3.5rem)]">
       {/* Chat panel */}
-      <div className="flex flex-col bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-4 py-3 border-b border-stone-100 flex items-center justify-between gap-2">
+      <div className="flex flex-col bg-warm-cream border border-outline rounded-[24px] overflow-hidden shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)]">
+        <div className="px-5 py-3.5 bg-apricot-peach/60 border-b border-outline flex items-center justify-between gap-2">
           <div>
-            <h1 className="font-bold text-stone-900">Genie Assistant</h1>
-            <p className="text-xs text-stone-500">
+            <h1 className="font-headline font-semibold text-deep-espresso">Genie AI Chat</h1>
+            <p className="text-xs text-on-surface-muted">
               English & Hinglish · Waits for your explicit “yes” before ordering
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {cart?.applied_constraints && (
               <>
-                <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-medium">
+                <span className="px-2.5 py-0.5 rounded-full bg-basil-soft text-basil-green-deep border border-basil-green/30 font-semibold">
                   {cart.applied_constraints.diet}
                 </span>
                 {cart.applied_constraints.allergens.map((a) => (
                   <span
                     key={a}
-                    className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium"
+                    className="px-2.5 py-0.5 rounded-full bg-apricot-tint text-deep-espresso border border-apricot-peach font-semibold"
                   >
                     no {a}
                   </span>
@@ -562,7 +562,7 @@ export default function ChatPage() {
             <button
               type="button"
               onClick={startNewChat}
-              className="px-2.5 py-0.5 rounded-full border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 font-medium"
+              className="px-3 py-1 rounded-full border border-outline-strong bg-soft-white text-deep-espresso hover:bg-burnt-orange-soft font-semibold transition-colors"
             >
               New chat
             </button>
@@ -601,12 +601,12 @@ export default function ChatPage() {
               )}
               {(m.text || (m.role === "assistant" && streaming && i === messages.length - 1)) && (
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
+                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap leading-relaxed ${
                     m.role === "user"
-                      ? "bg-orange-600 text-white"
+                      ? "bg-deep-espresso text-soft-white"
                       : m.error
                       ? "bg-red-50 border border-red-200 text-red-800"
-                      : "bg-stone-100 text-stone-900"
+                      : "bg-soft-white border border-outline text-deep-espresso"
                   }`}
                 >
                   {m.text ? (
@@ -742,7 +742,7 @@ export default function ChatPage() {
           <button
             type="submit"
             disabled={streaming || !input.trim()}
-            className="px-4 py-2 rounded-xl bg-orange-600 text-white text-sm font-semibold hover:bg-orange-700 disabled:opacity-50"
+            className="px-5 py-2 rounded-full bg-burnt-orange hover:bg-burnt-orange-hover text-deep-espresso text-sm font-semibold disabled:opacity-50 transition-colors"
           >
             Send
           </button>
@@ -750,9 +750,9 @@ export default function ChatPage() {
       </div>
 
       {/* Live Cart Panel */}
-      <aside className="bg-white border border-stone-200 rounded-2xl p-4 flex flex-col shadow-sm overflow-y-auto">
+      <aside className="bg-warm-cream border border-outline rounded-[24px] p-5 flex flex-col shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)] overflow-y-auto">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-bold text-stone-900">Live Cart</h2>
+          <h2 className="font-headline font-semibold text-deep-espresso">Your Food Bag</h2>
           <div className="flex items-center gap-2">
             {cart?.eta_minutes != null && (
               <span className="text-xs font-medium text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full">

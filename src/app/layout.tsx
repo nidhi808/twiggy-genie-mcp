@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Twiggy Genie — Order Food via AI & MCP",
   description:
-    "Order safely from any AI assistant over MCP with code-enforced diet, allergen, budget, and confirmation guardrails.",
+    "Warm, appetizing AI food ordering powered by MCP with code-enforced diet, allergen, budget, and confirmation guardrails.",
 };
 
 export default function RootLayout({
@@ -15,42 +15,54 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col">
-        <header className="border-b border-orange-200/60 bg-white/90 backdrop-blur-md sticky top-0 z-20 shadow-[0_1px_12px_rgba(234,88,12,0.06)]">
-          <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen flex flex-col bg-soft-white text-deep-espresso">
+        <header className="sticky top-0 z-20 bg-warm-cream border-b border-outline">
+          <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
             <Link
               href="/"
-              className="flex items-center gap-2.5 font-extrabold text-xl tracking-tight text-orange-600"
+              className="flex items-center gap-2.5 font-headline font-bold text-xl tracking-tight text-deep-espresso"
             >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-red-500 text-white text-sm shadow-sm">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-burnt-orange text-deep-espresso font-bold text-sm shadow-sm">
                 TG
               </span>
               <span>
-                Twiggy <span className="text-stone-900">Genie</span>
+                Twiggy <span className="text-burnt-orange">Genie</span>
               </span>
             </Link>
-            <nav className="flex items-center gap-1 sm:gap-2 text-sm font-medium text-stone-700">
+            <nav className="flex items-center gap-1 sm:gap-2 text-sm font-semibold text-deep-espresso">
               <Link
                 href="/chat"
-                className="px-3 py-1.5 rounded-lg hover:bg-orange-50 hover:text-orange-600 transition"
+                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
               >
                 Genie Chat
               </Link>
               <Link
                 href="/orders"
-                className="px-3 py-1.5 rounded-lg hover:bg-orange-50 hover:text-orange-600 transition"
+                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
               >
-                Orders
+                Your Orders
               </Link>
               <Link
                 href="/profile"
-                className="px-3 py-1.5 rounded-lg hover:bg-orange-50 hover:text-orange-600 transition"
+                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
               >
                 Profile
               </Link>
               <Link
                 href="/login"
-                className="ml-1 px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold shadow-sm hover:from-orange-600 hover:to-orange-700 transition"
+                className="ml-1 px-5 py-2 rounded-full bg-burnt-orange hover:bg-burnt-orange-hover text-deep-espresso font-semibold shadow-sm transition-colors"
               >
                 Sign in
               </Link>

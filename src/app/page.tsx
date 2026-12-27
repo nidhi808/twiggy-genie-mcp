@@ -1,12 +1,12 @@
 import Link from "next/link";
 
 const CUISINES = [
-  { name: "South Indian", desc: "Dosa, Idli & Filter Coffee", color: "from-amber-100 to-orange-100" },
-  { name: "Biryani", desc: "Fragrant Dum & Spice", color: "from-orange-100 to-red-100" },
-  { name: "Street Food", desc: "Chaat, Vada & Tadka", color: "from-yellow-100 to-amber-100" },
-  { name: "North Indian", desc: "Curries & Tandoor", color: "from-rose-100 to-orange-100" },
-  { name: "Chinese", desc: "Wok Noodles & Manchurian", color: "from-red-100 to-orange-100" },
-  { name: "Healthy & Jain", desc: "Light, Fresh & Clean", color: "from-emerald-100 to-lime-100" },
+  { name: "South Indian", desc: "Dosa, Idli & Sambar", bg: "bg-warm-cream" },
+  { name: "Biryani", desc: "Fragrant Dum & Spice", bg: "bg-apricot-tint" },
+  { name: "Street Food", desc: "Chaat, Vada & Tadka", bg: "bg-golden-soft" },
+  { name: "North Indian", desc: "Curries & Tandoor", bg: "bg-burnt-orange-soft" },
+  { name: "Chinese", desc: "Wok Noodles & Bowls", bg: "bg-apricot-tint" },
+  { name: "Pure Veg & Jain", desc: "Light, Fresh & Safe", bg: "bg-basil-soft" },
 ];
 
 const FEATURED_PICKS = [
@@ -16,8 +16,7 @@ const FEATURED_PICKS = [
     price: "₹343",
     eta: "22 min",
     rating: "4.7",
-    tag: "Veg · Spicy",
-    dot: "bg-emerald-600",
+    tag: "Pure Veg",
   },
   {
     restaurant: "Dosa Express 2",
@@ -25,8 +24,7 @@ const FEATURED_PICKS = [
     price: "₹272",
     eta: "26 min",
     rating: "4.5",
-    tag: "Jain-friendly",
-    dot: "bg-amber-500",
+    tag: "Jain",
   },
   {
     restaurant: "Royal Corner 4",
@@ -35,148 +33,150 @@ const FEATURED_PICKS = [
     eta: "29 min",
     rating: "4.6",
     tag: "Popular",
-    dot: "bg-orange-600",
   },
 ];
 
 export default function HomePage() {
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 md:py-12 space-y-10">
-      {/* Foodie Hero */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-500 via-orange-600 to-red-600 text-white p-8 md:p-12 shadow-[0_20px_50px_rgba(234,88,12,0.22)]">
-        <div className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-amber-300/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-red-900/25 blur-3xl" />
-
-        <div className="relative grid lg:grid-cols-[1.25fr_0.9fr] gap-8 items-center">
-          <div>
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider bg-white/15 backdrop-blur px-3.5 py-1.5 rounded-full mb-5 border border-white/20">
-              120 Restaurants · 3,000 Dishes · 6 Cities
+    <div className="max-w-7xl mx-auto px-4 md:px-8 py-8 md:py-12 space-y-12">
+      {/* Stitch Hero: Apricot Peach canvas + Deep Espresso display typography */}
+      <section className="rounded-[28px] bg-apricot-peach border border-outline p-8 md:p-12 shadow-[0_16px_40px_-12px_rgba(56,35,23,0.16)]">
+        <div className="grid lg:grid-cols-[1.2fr_0.95fr] gap-10 items-center">
+          <div className="space-y-5">
+            <span className="inline-flex items-center gap-2 bg-warm-cream text-deep-espresso border border-outline text-xs font-semibold px-3.5 py-1.5 rounded-full">
+              120 kitchens · 3,000 dishes · 6 Indian cities
             </span>
-            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight mb-4">
-              Crave it. Say it.
+            <h1 className="font-headline text-4xl md:text-[48px] font-bold leading-[1.15] tracking-[-0.75px] text-deep-espresso text-balance">
+              Your cravings.
               <br />
-              Order safely over MCP.
+              One Genie.
             </h1>
-            <p className="text-orange-50 text-base md:text-lg max-w-xl mb-7 leading-relaxed">
-              Just tell Genie <em>&ldquo;spicy veg under ₹300 in 30 min, no peanuts&rdquo;</em>{" "}
-              — every allergen, diet, budget, and confirmation rule is enforced in
-              code, with a live <strong>Safety Receipt</strong> before you pay.
+            <p className="text-base md:text-lg text-deep-espresso/85 max-w-xl leading-relaxed text-pretty">
+              Say <em>&ldquo;spicy veg under ₹300 within 30 min, no peanuts&rdquo;</em>{" "}
+              and let Genie handle the rest. Every allergen, diet, budget, and
+              confirmation rule is enforced in code — with a live Safety Receipt
+              before you place any order.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/chat"
-                className="px-6 py-3.5 rounded-2xl bg-white text-orange-600 font-bold shadow-md hover:bg-orange-50 transition"
+                className="inline-flex items-center justify-center bg-burnt-orange hover:bg-burnt-orange-hover text-deep-espresso font-semibold text-sm px-7 py-3.5 rounded-full shadow-sm transition-colors"
               >
-                Order with Genie →
+                Start Ordering
               </Link>
               <Link
                 href="/signup"
-                className="px-6 py-3.5 rounded-2xl bg-white/15 border border-white/30 text-white font-semibold hover:bg-white/25 transition"
+                className="inline-flex items-center justify-center bg-deep-espresso hover:bg-deep-espresso/90 text-soft-white font-semibold text-sm px-6 py-3.5 rounded-full transition-colors"
               >
-                Create Taste Profile
+                Set Taste Profile
               </Link>
             </div>
           </div>
 
-          {/* Preview Menu Cards */}
+          {/* Elevated Warm Cream Dish Cards */}
           <div className="space-y-3">
             {FEATURED_PICKS.map((item) => (
-              <div
+              <article
                 key={item.dish}
-                className="rounded-2xl bg-white/95 text-stone-900 p-4 shadow-lg flex items-center justify-between gap-3"
+                className="rounded-[20px] bg-warm-cream border border-outline p-4 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)] flex items-center justify-between gap-4"
               >
-                <div>
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500 mb-0.5">
-                    <span className={`h-2 w-2 rounded-full ${item.dot}`} />
-                    <span>{item.restaurant}</span>
-                    <span>·</span>
-                    <span className="text-emerald-700">★ {item.rating}</span>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-headline text-base font-semibold text-deep-espresso">
+                      {item.dish}
+                    </h3>
+                    <span className="inline-flex items-center bg-golden-soft text-deep-espresso px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums">
+                      ★ {item.rating}
+                    </span>
                   </div>
-                  <div className="font-bold text-sm">{item.dish}</div>
-                  <div className="text-[11px] text-orange-600 font-medium mt-0.5">
-                    {item.tag} · {item.eta}
-                  </div>
+                  <p className="text-sm text-on-surface-muted">
+                    {item.restaurant} · {item.eta}
+                  </p>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="font-extrabold text-base text-stone-900">
+                <div className="text-right shrink-0 space-y-1">
+                  <div className="font-semibold text-base text-deep-espresso tabular-nums">
                     {item.price}
                   </div>
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-stone-400">
-                    Sample menu
+                  <span className="inline-block bg-basil-soft text-basil-green-deep text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
+                    {item.tag}
                   </span>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Cuisine Chips */}
-      <section>
-        <div className="flex items-baseline justify-between mb-4">
-          <h2 className="text-xl font-extrabold text-stone-900">
-            Popular cuisines across 6 cities
+      {/* Cuisines */}
+      <section className="space-y-4">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-headline text-2xl font-semibold text-deep-espresso">
+            What are you craving tonight?
           </h2>
           <Link
             href="/chat"
-            className="text-sm font-semibold text-orange-600 hover:underline"
+            className="text-sm font-semibold text-burnt-orange hover:text-burnt-orange-hover"
           >
             Ask Genie →
           </Link>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {CUISINES.map((c) => (
             <Link
               key={c.name}
               href="/chat"
-              className={`rounded-2xl p-4 bg-gradient-to-br ${c.color} border border-orange-200/50 hover:shadow-md hover:-translate-y-0.5 transition`}
+              className={`rounded-[20px] ${c.bg} border border-outline p-4 shadow-[0_6px_18px_-8px_rgba(56,35,23,0.10)] hover:-translate-y-0.5 transition-transform`}
             >
-              <div className="font-bold text-sm text-stone-900">{c.name}</div>
-              <div className="text-[11px] text-stone-600 mt-1">{c.desc}</div>
+              <div className="font-headline font-semibold text-sm text-deep-espresso">
+                {c.name}
+              </div>
+              <div className="text-xs text-on-surface-muted mt-1">{c.desc}</div>
             </Link>
           ))}
         </div>
       </section>
 
       {/* Trust & MCP Strip */}
-      <section className="grid md:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-white border border-orange-100 p-5 shadow-sm">
-          <div className="text-xs font-bold uppercase tracking-wider text-orange-600 mb-1.5">
+      <section className="grid md:grid-cols-3 gap-6">
+        <article className="rounded-[20px] bg-warm-cream border border-outline p-6 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.10)] space-y-2">
+          <span className="inline-block bg-basil-soft text-basil-green-deep text-xs font-semibold px-3 py-1 rounded-full">
             Safety Receipt
-          </div>
-          <h3 className="font-bold text-stone-900 mb-1">
+          </span>
+          <h3 className="font-headline text-lg font-semibold text-deep-espresso">
             Proof before you place
           </h3>
-          <p className="text-sm text-stone-600">
-            Every preview verifies diet, allergens (from menu data), budget,
-            ETA, and restaurant status in code.
+          <p className="text-sm text-on-surface-muted leading-relaxed">
+            Every preview verifies diet, allergens (based on menu data), budget,
+            ETA, and kitchen status in code.
           </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-orange-100 p-5 shadow-sm">
-          <div className="text-xs font-bold uppercase tracking-wider text-orange-600 mb-1.5">
+        </article>
+        <article className="rounded-[20px] bg-warm-cream border border-outline p-6 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.10)] space-y-2">
+          <span className="inline-block bg-golden-soft text-deep-espresso text-xs font-semibold px-3 py-1 rounded-full">
             8 Typed MCP Tools
-          </div>
-          <h3 className="font-bold text-stone-900 mb-1">
-            Works from any AI app
+          </span>
+          <h3 className="font-headline text-lg font-semibold text-deep-espresso">
+            Order from any assistant
           </h3>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-on-surface-muted leading-relaxed">
             Connect Claude Desktop, Cursor, or MCP Inspector directly to{" "}
-            <code className="text-xs bg-orange-50 px-1 py-0.5 rounded">/mcp</code>{" "}
-            with a per-user bearer token.
+            <code className="font-mono text-xs bg-soft-white border border-outline px-1.5 py-0.5 rounded">
+              /mcp
+            </code>{" "}
+            with a personal bearer token.
           </p>
-        </div>
-        <div className="rounded-2xl bg-white border border-orange-100 p-5 shadow-sm">
-          <div className="text-xs font-bold uppercase tracking-wider text-orange-600 mb-1.5">
+        </article>
+        <article className="rounded-[20px] bg-warm-cream border border-outline p-6 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.10)] space-y-2">
+          <span className="inline-block bg-apricot-tint text-deep-espresso text-xs font-semibold px-3 py-1 rounded-full">
             Zero Accidental Orders
-          </div>
-          <h3 className="font-bold text-stone-900 mb-1">
+          </span>
+          <h3 className="font-headline text-lg font-semibold text-deep-espresso">
             Two-step confirmation
           </h3>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-on-surface-muted leading-relaxed">
             Single-use 5-minute confirmation IDs bound to your cart hash. Orders
-            above ₹2,000 require a second yes.
+            above ₹2,000 require a second confirmation.
           </p>
-        </div>
+        </article>
       </section>
     </div>
   );
