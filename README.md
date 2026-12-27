@@ -65,20 +65,15 @@ pnpm mcp:smoke http://localhost:3000
 pnpm eval -- --base-url http://localhost:3000 --limit 25
 ```
 
-## Verification Status (Local — Real Measured Runs)
-- **Unit tests (`vitest`):** `15/15` passing (`tests/core.test.ts`).
+## Verification Status
+- **Unit tests (`vitest`):** run `pnpm exec vitest run`.
 - **Database seed (`Neon PostgreSQL 18.7`, Singapore):** `120` restaurants, `3,000` dishes (`0` rejected, idempotent on re-run).
-- **MCP smoke test (`pnpm mcp:smoke http://localhost:3001`):** **ALL SMOKE CHECKS PASSED** (`401` without token, 8 tools listed, `search_restaurants` → `add_to_cart` → fake `confirmation_id` rejected → `preview_order` → `place_order` → `track_order` → `cancel_order`).
-- **Eval run (`pnpm eval -- --base-url http://localhost:3001 --limit 25`, see [evals/REPORT.md](evals/REPORT.md)):**
-
-| Metric | Value |
-|---|---|
-| Intents run | 25 |
-| Passed | 25 / 25 (100.0%) |
-| Constraint violations | 0 |
-| Avg tool calls | 1.00 |
-| Latency p50 / p95 (local dev → remote Neon) | 9111 ms / 12515 ms |
-| Failures | None |
+- **MCP smoke test:** `pnpm mcp:smoke https://YOUR-APP.vercel.app` (validates 401 without token, all 8 tools with `outputSchema`, full preview → place → track → cancel lifecycle).
+- **End-to-end LLM evals (`scripts/eval.ts`):** Previous report was removed because it tested only `search_restaurants` without driving the agent. Run with `GOOGLE_GENERATIVE_AI_API_KEY` set:
+  ```powershell
+  pnpm eval -- --base-url https://YOUR-APP.vercel.app --limit 25
+  ```
+  Results will be written to `evals/REPORT.md`.
 
 ## Known Limits
 - An external MCP server cannot cryptographically prove a human approved `place_order`; external clients are protected by the two-step confirmation flow, while Genie adds a code yes-gate.

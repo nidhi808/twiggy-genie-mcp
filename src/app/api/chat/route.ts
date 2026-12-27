@@ -21,12 +21,13 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       throw new AppError("VALIDATION_ERROR", "conversationId (UUID) and message are required.");
     }
-    const result = await runAgentTurn({
+    const { result } = await runAgentTurn({
       userId,
       conversationId: parsed.data.conversationId,
       message: parsed.data.message,
+      baseUrl: new URL(req.url).origin,
     });
-    return result.toTextStreamResponse();
+    return result.toUIMessageStreamResponse();
   } catch (err) {
     return toHttpResponse(err);
   }

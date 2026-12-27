@@ -134,7 +134,7 @@ export async function placeOrder(userId: string, confirmationId: string) {
     }
 
     const { dto, rawTotalPaise, restaurantId, address, constraints, items } =
-      await buildCartDTO(userId);
+      await buildCartDTO(userId, null, tx);
 
     if (items.length === 0 || !restaurantId) {
       throw new AppError("CART_EMPTY", "Your cart is empty.");

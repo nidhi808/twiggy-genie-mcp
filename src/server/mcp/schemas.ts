@@ -1,6 +1,14 @@
 import { z } from "zod";
 
 export const DietSchema = z.enum(["veg", "jain", "eggetarian", "nonveg"]);
+export const OrderStatusSchema = z.enum([
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "CANCELLED",
+]);
 export const AllergensSchema = z.array(z.string().min(1).max(30)).max(15);
 export const IdSchema = z.string().min(1).max(64);
 export const UuidSchema = z.string().uuid();
@@ -54,12 +62,47 @@ export const SearchInputSchema = {
   limit: z.number().int().min(1).max(10).optional(),
 };
 
+export const SearchOutputSchema = {
+  restaurants: z.array(
+    z.object({
+      id: IdSchema,
+      name: z.string(),
+      cuisines: z.array(z.string()),
+      rating: z.number().nullable(),
+      eta_minutes: z.number(),
+      matching_dishes: z.array(DishOutSchema),
+    })
+  ),
+  note: z.string().optional(),
+  applied_constraints: z.object({
+    diet: DietSchema,
+    allergens: z.array(z.string()),
+  }),
+};
+
 export const GetMenuInputSchema = {
   restaurant_id: IdSchema,
   diet: DietSchema.optional(),
   exclude_allergens: AllergensSchema.optional(),
   max_price: z.number().positive().optional(),
   include_blocked: z.boolean().optional(),
+};
+
+export const GetMenuOutputSchema = {
+  restaurant: z.object({
+    id: IdSchema,
+    name: z.string(),
+    cuisine: z.string(),
+    city: z.string(),
+    rating: z.number().nullable(),
+    is_open: z.boolean(),
+  }),
+  dishes: z.array(
+    DishOutSchema.extend({
+      allowed: z.boolean(),
+      blocked_reason: z.string().optional(),
+    })
+  ),
 };
 
 export const AddToCartInputSchema = {
@@ -72,14 +115,61 @@ export const AddToCartInputSchema = {
   replace_cart: z.boolean().optional(),
 };
 
+export const CartOutputSchema = {
+  cart: CartOutSchema,
+};
+
+export const PreviewOrderOutputSchema = {
+  confirmation_id: UuidSchema,
+  cart: CartOutSchema,
+  delivery_address: z.string(),
+  expires_at: z.string(),
+  high_value: z.boolean(),
+};
+
 export const PlaceOrderInputSchema = {
   confirmation_id: UuidSchema,
+};
+
+export const PlaceOrderOutputSchema = {
+  order_id: UuidSchema,
+  status: OrderStatusSchema,
+  total: z.number(),
+  eta_minutes: z.number(),
 };
 
 export const TrackOrderInputSchema = {
   order_id: UuidSchema.optional(),
 };
 
+export const TrackOrderOutputSchema = {
+  order_id: UuidSchema,
+  restaurant_name: z.string(),
+  status: OrderStatusSchema,
+  total: z.number(),
+  address: z.string(),
+  eta_minutes_left: z.number(),
+  timeline: z.array(
+    z.object({
+      status: OrderStatusSchema,
+      at: z.string(),
+    })
+  ),
+  items: z.array(
+    z.object({
+      dish_id: IdSchema,
+      name: z.string(),
+      unit_price: z.number(),
+      quantity: z.number(),
+    })
+  ),
+};
+
 export const CancelOrderInputSchema = {
   order_id: UuidSchema,
+};
+
+export const CancelOrderOutputSchema = {
+  order_id: UuidSchema,
+  status: z.literal("CANCELLED"),
 };

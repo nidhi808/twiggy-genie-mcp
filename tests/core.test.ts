@@ -197,4 +197,46 @@ describe("Genie Yes-Gate", () => {
       })
     ).toEqual({ expose: false, confirmationId: null });
   });
+
+  it("uses the LAST preview_order or place_order confirmation_id in the previous turn", () => {
+    const first = "11111111-1111-4111-8111-111111111111";
+    const second = "22222222-2222-4222-8222-222222222222";
+    const parts = [
+      {
+        toolName: "preview_order",
+        result: { structuredContent: { confirmation_id: first } },
+      },
+      {
+        toolName: "place_order",
+        result: {
+          content: [{ type: "text", text: `HIGH_VALUE_CONFIRMATION_REQUIRED confirmation_id=${second}` }],
+          isError: true,
+        },
+      },
+    ];
+    expect(
+      shouldExposePlaceOrder({
+        latestUserMessage: "yes",
+        previousAssistantParts: parts,
+      })
+    ).toEqual({ expose: true, confirmationId: second });
+
+    // If the LAST call was a successful place_order (no confirmation_id), do not reuse the earlier preview_order id
+    const afterPlaced = [
+      {
+        toolName: "preview_order",
+        result: { structuredContent: { confirmation_id: first } },
+      },
+      {
+        toolName: "place_order",
+        result: { structuredContent: { order_id: "33333333-3333-4333-8333-333333333333", status: "PLACED" } },
+      },
+    ];
+    expect(
+      shouldExposePlaceOrder({
+        latestUserMessage: "yes",
+        previousAssistantParts: afterPlaced,
+      })
+    ).toEqual({ expose: false, confirmationId: null });
+  });
 });

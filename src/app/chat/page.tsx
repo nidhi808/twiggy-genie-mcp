@@ -2,9 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 
+interface ToolTraceItem {
+  id: string;
+  toolName: string;
+  args?: unknown;
+  output?: unknown;
+  isError?: boolean;
+}
+
 interface ChatMsg {
   role: "user" | "assistant";
   text: string;
+  tools?: ToolTraceItem[];
+  error?: boolean;
 }
 
 interface CartDTO {
@@ -22,12 +32,39 @@ interface CartDTO {
   applied_constraints: { diet: string; allergens: string[] };
 }
 
+interface LiveOrder {
+  orderId: string;
+  status: string;
+  etaMinutesLeft: number;
+}
+
 const SUGGESTIONS = [
   "Order something spicy under ₹300 within 30 min, no peanuts",
   "Get me a light Jain lunch",
   "Koi tasty veg biryani dikhao under ₹400",
   "My usual",
 ];
+
+const ORDER_STEPS = [
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+];
+
+function summarizeOutput(output: unknown): string {
+  if (!output) return "";
+  if (typeof output === "string") return output.slice(0, 160);
+  if (typeof output === "object") {
+    const o = output as Record<string, unknown>;
+    const content = o.content as Array<{ text?: string }> | undefined;
+    if (content?.[0]?.text) return content[0].text.slice(0, 180);
+    if (typeof o.error === "string") return o.error.slice(0, 180);
+    return JSON.stringify(output).slice(0, 160);
+  }
+  return String(output).slice(0, 160);
+}
 
 export default function ChatPage() {
   const [conversationId] = useState(() =>
@@ -39,6 +76,9 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [cart, setCart] = useState<CartDTO | null>(null);
+  const [hasPreview, setHasPreview] = useState(false);
+  const [liveOrder, setLiveOrder] = useState<LiveOrder | null>(null);
+  const [speakReplies, setSpeakReplies] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -56,7 +96,52 @@ export default function ChatPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, liveOrder]);
+
+  // Live SSE order tracking once an order is placed
+  useEffect(() => {
+    if (!liveOrder?.orderId) return;
+    if (liveOrder.status === "DELIVERED" || liveOrder.status === "CANCELLED") {
+      return;
+    }
+    const es = new EventSource(`/api/orders/${liveOrder.orderId}/stream`);
+    es.addEventListener("status", (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data) as {
+          status: string;
+          etaMinutesLeft: number;
+        };
+        setLiveOrder({
+          orderId: liveOrder.orderId,
+          status: data.status,
+          etaMinutesLeft: data.etaMinutesLeft,
+        });
+        if (data.status === "DELIVERED" || data.status === "CANCELLED") {
+          es.close();
+        }
+      } catch {
+        // ignore malformed chunk
+      }
+    });
+    es.onerror = () => {
+      es.close();
+    };
+    return () => es.close();
+  }, [liveOrder?.orderId, liveOrder?.status]);
+
+  function speakText(text: string) {
+    if (!speakReplies || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-IN";
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // ignore speech errors
+    }
+  }
 
   async function sendMessage(text: string) {
     const trimmed = text.trim();
@@ -66,9 +151,14 @@ export default function ChatPage() {
     setMessages((prev) => [
       ...prev,
       { role: "user", text: trimmed },
-      { role: "assistant", text: "" },
+      { role: "assistant", text: "", tools: [] },
     ]);
     setStreaming(true);
+
+    let finalText = "";
+    let sawPreviewThisTurn = false;
+    let placedOrderId: string | null = null;
+    const toolsMap = new Map<string, ToolTraceItem>();
 
     try {
       const res = await fetch("/api/chat", {
@@ -87,23 +177,120 @@ export default function ChatPage() {
 
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
-      let acc = "";
+      let buffer = "";
+
+      const applyUpdate = (isErr = false) => {
+        setMessages((prev) => {
+          const copy = [...prev];
+          copy[copy.length - 1] = {
+            role: "assistant",
+            text: finalText,
+            tools: [...toolsMap.values()],
+            error: isErr,
+          };
+          return copy;
+        });
+      };
+
       if (reader) {
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-          acc += decoder.decode(value, { stream: true });
-          setMessages((prev) => {
-            const copy = [...prev];
-            copy[copy.length - 1] = { role: "assistant", text: acc };
-            return copy;
-          });
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            const payloadStr = line.slice(5).trim();
+            if (!payloadStr || payloadStr === "[DONE]") continue;
+
+            try {
+              const ev = JSON.parse(payloadStr) as Record<string, unknown>;
+              const type = String(ev.type ?? "");
+              if (type === "text-delta" && typeof ev.delta === "string") {
+                finalText += ev.delta;
+                applyUpdate();
+              } else if (type === "tool-input-available" || type === "tool-call") {
+                const id = String(ev.toolCallId ?? ev.id ?? Math.random());
+                const toolName = String(ev.toolName ?? "tool");
+                toolsMap.set(id, {
+                  id,
+                  toolName,
+                  args: ev.input ?? ev.args,
+                });
+                applyUpdate();
+              } else if (type === "tool-output-available") {
+                const id = String(ev.toolCallId ?? ev.id ?? "");
+                const existing = toolsMap.get(id);
+                const output = ev.output ?? ev.result;
+                const isError =
+                  typeof output === "object" &&
+                  output !== null &&
+                  Boolean((output as { isError?: unknown }).isError);
+                const toolName = existing?.toolName ?? String(ev.toolName ?? "tool");
+                toolsMap.set(id, {
+                  id,
+                  toolName,
+                  args: existing?.args,
+                  output,
+                  isError,
+                });
+                if (toolName === "preview_order" && !isError) {
+                  sawPreviewThisTurn = true;
+                }
+                if (toolName === "place_order" && !isError) {
+                  const structured = (output as { structuredContent?: { order_id?: string } })
+                    ?.structuredContent;
+                  if (structured?.order_id) {
+                    placedOrderId = structured.order_id;
+                  }
+                }
+                if (toolName === "place_order" && isError) {
+                  const txt = summarizeOutput(output);
+                  if (txt.includes("HIGH_VALUE_CONFIRMATION_REQUIRED")) {
+                    sawPreviewThisTurn = true;
+                  }
+                }
+                applyUpdate();
+              } else if (type === "error") {
+                const msg = String(ev.errorText ?? "Model call failed.");
+                setError(msg);
+                applyUpdate(true);
+              }
+            } catch {
+              // ignore non-JSON SSE line
+            }
+          }
         }
+      }
+
+      setHasPreview(sawPreviewThisTurn);
+      if (placedOrderId) {
+        setLiveOrder({
+          orderId: placedOrderId,
+          status: "PLACED",
+          etaMinutesLeft: cart?.eta_minutes ?? 30,
+        });
+      }
+      if (finalText) {
+        speakText(finalText);
       }
       await refreshCart();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-      setMessages((prev) => prev.slice(0, -1));
+      const msg = err instanceof Error ? err.message : "Model call failed.";
+      setError(msg);
+      setMessages((prev) => {
+        const copy = [...prev];
+        copy[copy.length - 1] = {
+          role: "assistant",
+          text: msg,
+          tools: [...toolsMap.values()],
+          error: true,
+        };
+        return copy;
+      });
     } finally {
       setStreaming(false);
     }
@@ -144,15 +331,15 @@ export default function ChatPage() {
     <div className="max-w-6xl mx-auto px-4 py-4 grid md:grid-cols-[1fr_340px] gap-4 h-[calc(100vh-3.5rem)]">
       {/* Chat panel */}
       <div className="flex flex-col bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="px-4 py-3 border-b border-stone-100 flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-stone-100 flex items-center justify-between gap-2">
           <div>
             <h1 className="font-bold text-stone-900">Genie Assistant</h1>
             <p className="text-xs text-stone-500">
-              English & Hinglish · Waits for your explicit “yes” before ordering
+              English & Hinglish · Uses live MCP tools · Waits for explicit “yes”
             </p>
           </div>
           {cart?.applied_constraints && (
-            <div className="flex gap-1.5 text-xs">
+            <div className="flex flex-wrap gap-1.5 text-xs">
               <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-medium">
                 {cart.applied_constraints.diet}
               </span>
@@ -187,15 +374,49 @@ export default function ChatPage() {
               </div>
             </div>
           )}
+
           {messages.map((m, i) => (
             <div
               key={i}
-              className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+              className={`flex flex-col gap-1.5 ${
+                m.role === "user" ? "items-end" : "items-start"
+              }`}
             >
+              {m.tools && m.tools.length > 0 && (
+                <div className="max-w-[90%] space-y-1">
+                  {m.tools.map((t) => (
+                    <div
+                      key={t.id}
+                      className={`text-xs rounded-lg border px-2.5 py-1.5 font-mono ${
+                        t.isError
+                          ? "bg-red-50 border-red-200 text-red-800"
+                          : "bg-stone-50 border-stone-200 text-stone-700"
+                      }`}
+                    >
+                      <div className="font-semibold">
+                        Tool: {t.toolName}
+                        {t.isError ? " (error)" : ""}
+                      </div>
+                      {t.args !== undefined && (
+                        <div className="truncate opacity-80">
+                          args: {JSON.stringify(t.args)}
+                        </div>
+                      )}
+                      {t.output !== undefined && (
+                        <div className="truncate opacity-90">
+                          result: {summarizeOutput(t.output)}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
                   m.role === "user"
                     ? "bg-orange-600 text-white"
+                    : m.error
+                    ? "bg-red-50 border border-red-200 text-red-800"
                     : "bg-stone-100 text-stone-900"
                 }`}
               >
@@ -203,6 +424,38 @@ export default function ChatPage() {
               </div>
             </div>
           ))}
+
+          {liveOrder && (
+            <div className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs">
+              <div className="flex justify-between font-semibold text-orange-900 mb-2">
+                <span>Live Order Tracking ({liveOrder.orderId.slice(0, 8)}…)</span>
+                <span>
+                  {liveOrder.status}
+                  {liveOrder.etaMinutesLeft > 0
+                    ? ` · ~${liveOrder.etaMinutesLeft} min`
+                    : ""}
+                </span>
+              </div>
+              <div className="grid grid-cols-5 gap-1">
+                {ORDER_STEPS.map((step, idx) => {
+                  const activeIdx = ORDER_STEPS.indexOf(liveOrder.status);
+                  return (
+                    <div key={step} className="text-center">
+                      <div
+                        className={`h-1.5 rounded-full mb-1 ${
+                          idx <= activeIdx ? "bg-orange-600" : "bg-orange-200"
+                        }`}
+                      />
+                      <div className="text-[10px] text-orange-900 truncate">
+                        {step.replaceAll("_", " ")}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div ref={bottomRef} />
         </div>
 
@@ -223,9 +476,21 @@ export default function ChatPage() {
             type="button"
             onClick={startVoice}
             aria-label="Voice input"
-            className="px-3 py-2 rounded-xl border border-stone-300 text-sm hover:bg-stone-50"
+            className="px-3 py-2 rounded-xl border border-stone-300 text-xs font-medium hover:bg-stone-50"
           >
             Mic
+          </button>
+          <button
+            type="button"
+            onClick={() => setSpeakReplies((v) => !v)}
+            aria-label="Toggle spoken replies"
+            className={`px-3 py-2 rounded-xl border text-xs font-medium ${
+              speakReplies
+                ? "bg-orange-100 border-orange-300 text-orange-800"
+                : "border-stone-300 hover:bg-stone-50"
+            }`}
+          >
+            {speakReplies ? "Voice On" : "Speak"}
           </button>
           <input
             aria-label="Message Genie"
@@ -303,20 +568,26 @@ export default function ChatPage() {
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                <button
-                  onClick={() => sendMessage("yes")}
-                  className="py-2 rounded-lg bg-green-600 text-white text-xs font-semibold hover:bg-green-700"
-                >
-                  Place order
-                </button>
-                <button
-                  onClick={() => sendMessage("change my cart")}
-                  className="py-2 rounded-lg border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-50"
-                >
-                  Change
-                </button>
-              </div>
+              {hasPreview ? (
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <button
+                    onClick={() => sendMessage("yes")}
+                    className="py-2 rounded-lg bg-green-600 text-white text-xs font-semibold hover:bg-green-700"
+                  >
+                    Place order
+                  </button>
+                  <button
+                    onClick={() => sendMessage("change my cart")}
+                    className="py-2 rounded-lg border border-stone-300 text-stone-700 text-xs font-semibold hover:bg-stone-50"
+                  >
+                    Change
+                  </button>
+                </div>
+              ) : (
+                <div className="pt-2 text-xs text-stone-500 text-center">
+                  Ask Genie to preview the order to enable “Place order”.
+                </div>
+              )}
             </div>
           </div>
         )}

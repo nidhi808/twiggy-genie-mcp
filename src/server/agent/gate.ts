@@ -21,13 +21,15 @@ export function isExplicitYes(message: string): boolean {
 }
 
 /**
- * Extracts a pending confirmation_id from the immediately previous assistant turn's tool parts.
+ * Extracts a pending confirmation_id from the LAST preview_order or place_order
+ * tool call in the immediately previous assistant turn.
  */
 export function extractPreviousConfirmationId(
   previousAssistantParts: unknown
 ): string | null {
   if (!Array.isArray(previousAssistantParts)) return null;
-  for (const part of previousAssistantParts) {
+  for (let i = previousAssistantParts.length - 1; i >= 0; i--) {
+    const part = previousAssistantParts[i];
     if (!part || typeof part !== "object") continue;
     const p = part as Record<string, unknown>;
     const toolName = String(p.toolName ?? p.name ?? "");
@@ -42,14 +44,13 @@ export function extractPreviousConfirmationId(
         if (typeof o.confirmation_id === "string") {
           return o.confirmation_id;
         }
-      }
-      // Also check text for stage-2 confirmation_id=...
-      if (output && typeof output === "object") {
-        const content = (output as { content?: Array<{ text?: string }> }).content;
+        const content = o.content as Array<{ text?: string }> | undefined;
         const text = content?.[0]?.text ?? "";
         const m = /confirmation_id=([0-9a-f-]{36})/i.exec(text);
         if (m?.[1]) return m[1];
       }
+      // If the LAST preview/place returned no confirmation_id (e.g. already placed), do not fall back to an older one
+      return null;
     }
   }
   return null;

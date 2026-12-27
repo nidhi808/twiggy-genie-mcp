@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { dishes, restaurants, type Diet } from "@/server/db/schema";
 import { isRestaurantCurrentlyOpen, now } from "@/server/lib/time";
@@ -122,11 +122,25 @@ export async function searchRestaurants(input: SearchInput): Promise<{
     matching: DishSummary[];
   }> = [];
 
+  // Single batched query over all matching restaurant IDs (eliminates N+1)
+  const restIds = filteredRests.map((r) => r.id);
+  const allDishes =
+    restIds.length > 0
+      ? await db
+          .select()
+          .from(dishes)
+          .where(inArray(dishes.restaurantId, restIds))
+      : [];
+
+  const dishesByRestaurant = new Map<string, typeof allDishes>();
+  for (const d of allDishes) {
+    const list = dishesByRestaurant.get(d.restaurantId);
+    if (list) list.push(d);
+    else dishesByRestaurant.set(d.restaurantId, [d]);
+  }
+
   for (const r of filteredRests) {
-    const restDishes = await db
-      .select()
-      .from(dishes)
-      .where(eq(dishes.restaurantId, r.id));
+    const restDishes = dishesByRestaurant.get(r.id) ?? [];
 
     const restMatchesQuery =
       !queryLower ||

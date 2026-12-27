@@ -14,10 +14,17 @@ import { mcpJsonResult, presentCart } from "@/server/mcp/present";
 import {
   AddToCartInputSchema,
   CancelOrderInputSchema,
+  CancelOrderOutputSchema,
+  CartOutputSchema,
   GetMenuInputSchema,
+  GetMenuOutputSchema,
   PlaceOrderInputSchema,
+  PlaceOrderOutputSchema,
+  PreviewOrderOutputSchema,
   SearchInputSchema,
+  SearchOutputSchema,
   TrackOrderInputSchema,
+  TrackOrderOutputSchema,
 } from "@/server/mcp/schemas";
 
 export const MCP_INSTRUCTIONS =
@@ -68,6 +75,7 @@ export function buildMcpServer(userId: string): McpServer {
       description:
         "Search open restaurants in the user's city with safe matching dishes respecting diet, allergen, price, spice, and ETA filters.",
       inputSchema: SearchInputSchema,
+      outputSchema: SearchOutputSchema,
       annotations: { readOnlyHint: true },
     },
     async (args) =>
@@ -101,6 +109,7 @@ export function buildMcpServer(userId: string): McpServer {
       description:
         "Get a restaurant's menu filtered by the user's diet and allergen rules.",
       inputSchema: GetMenuInputSchema,
+      outputSchema: GetMenuOutputSchema,
       annotations: { readOnlyHint: true },
     },
     async (args) =>
@@ -126,6 +135,7 @@ export function buildMcpServer(userId: string): McpServer {
       description:
         "Add, update, or remove (mode='set', quantity=0) a dish in the user's cart. Enforces allergen, diet, open-restaurant, single-restaurant, and budget rules.",
       inputSchema: AddToCartInputSchema,
+      outputSchema: CartOutputSchema,
     },
     async (args) =>
       runTool("add_to_cart", userId, async () => {
@@ -151,6 +161,7 @@ export function buildMcpServer(userId: string): McpServer {
     {
       description: "View the current user's cart, total, ETA, and applied constraints.",
       inputSchema: {},
+      outputSchema: CartOutputSchema,
       annotations: { readOnlyHint: true },
     },
     async () =>
@@ -172,6 +183,7 @@ export function buildMcpServer(userId: string): McpServer {
       description:
         "Validate the cart and generate a single-use, 5-minute confirmation_id required to call place_order.",
       inputSchema: {},
+      outputSchema: PreviewOrderOutputSchema,
     },
     async () =>
       runTool("preview_order", userId, async () => {
@@ -195,6 +207,7 @@ export function buildMcpServer(userId: string): McpServer {
       description:
         "Place an order using a valid, unexpired confirmation_id from preview_order. Orders above ₹2,000 require a second confirmation.",
       inputSchema: PlaceOrderInputSchema,
+      outputSchema: PlaceOrderOutputSchema,
       annotations: { destructiveHint: true },
     },
     async (args) =>
@@ -212,6 +225,7 @@ export function buildMcpServer(userId: string): McpServer {
     {
       description: "Track a specific order or the user's most recent order.",
       inputSchema: TrackOrderInputSchema,
+      outputSchema: TrackOrderOutputSchema,
       annotations: { readOnlyHint: true },
     },
     async (args) =>
@@ -230,6 +244,7 @@ export function buildMcpServer(userId: string): McpServer {
       description:
         "Cancel an order if it is still in PLACED or ACCEPTED state.",
       inputSchema: CancelOrderInputSchema,
+      outputSchema: CancelOrderOutputSchema,
       annotations: { destructiveHint: true },
     },
     async (args) =>

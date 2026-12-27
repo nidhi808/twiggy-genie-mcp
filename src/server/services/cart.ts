@@ -1,9 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
-import { db } from "@/server/db/client";
+import { db, type DbClient } from "@/server/db/client";
 import {
   cartItems,
   carts,
   dishes,
+  profiles,
   restaurants,
   type Diet,
 } from "@/server/db/schema";
@@ -38,13 +39,13 @@ export interface CartDTO {
   version: number;
 }
 
-export async function getOrCreateCart(userId: string) {
-  await db
+export async function getOrCreateCart(userId: string, client: Pick<DbClient, "insert" | "select"> = db) {
+  await client
     .insert(carts)
     .values({ userId })
     .onConflictDoNothing({ target: carts.userId });
 
-  const [cart] = await db
+  const [cart] = await client
     .select()
     .from(carts)
     .where(eq(carts.userId, userId))
@@ -58,7 +59,8 @@ export async function getOrCreateCart(userId: string) {
 
 export async function buildCartDTO(
   userId: string,
-  overrideBudgetPaise?: number | null
+  overrideBudgetPaise?: number | null,
+  client: Pick<DbClient, "insert" | "select"> = db
 ): Promise<{
   dto: CartDTO;
   rawTotalPaise: number;
@@ -76,8 +78,18 @@ export async function buildCartDTO(
     prepMinutes: number;
   }>;
 }> {
-  const profile = await getProfileRow(userId);
-  const cart = await getOrCreateCart(userId);
+  const [profile] =
+    client === db
+      ? [await getProfileRow(userId)]
+      : await client
+          .select()
+          .from(profiles)
+          .where(eq(profiles.userId, userId))
+          .limit(1);
+  if (!profile) {
+    throw new AppError("NOT_FOUND", "Profile not found.");
+  }
+  const cart = await getOrCreateCart(userId, client);
   const constraintsValid =
     cart.constraintsExpiresAt != null &&
     cart.constraintsExpiresAt.getTime() > Date.now();
@@ -93,7 +105,7 @@ export async function buildCartDTO(
     requestBudgetPaise: overrideBudgetPaise,
   });
 
-  const rows = await db
+  const rows = await client
     .select({
       dishId: cartItems.dishId,
       quantity: cartItems.quantity,
@@ -118,7 +130,7 @@ export async function buildCartDTO(
   } | null = null;
 
   if (cart.restaurantId) {
-    const [r] = await db
+    const [r] = await client
       .select({
         id: restaurants.id,
         name: restaurants.name,
