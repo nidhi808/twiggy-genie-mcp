@@ -43,6 +43,12 @@ export default function RootLayout({
             </Link>
             <nav className="flex items-center gap-1 sm:gap-2 text-sm font-semibold text-deep-espresso">
               <Link
+                href="/discover"
+                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+              >
+                Discover
+              </Link>
+              <Link
                 href="/chat"
                 className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
               >
