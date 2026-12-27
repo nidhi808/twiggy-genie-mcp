@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import {
   cartItems,
@@ -347,6 +347,36 @@ export async function listOrders(userId: string) {
     .orderBy(desc(orders.placedAt))
     .limit(50);
 
+  const orderIds = rows.map((r) => r.id);
+  const itemRows =
+    orderIds.length > 0
+      ? await db
+          .select({
+            orderId: orderItems.orderId,
+            dishId: orderItems.dishId,
+            name: orderItems.name,
+            unitPricePaise: orderItems.unitPricePaise,
+            quantity: orderItems.quantity,
+          })
+          .from(orderItems)
+          .where(inArray(orderItems.orderId, orderIds))
+      : [];
+
+  const itemsByOrder = new Map<
+    string,
+    Array<{ dish_id: string; name: string; unit_price: number; quantity: number }>
+  >();
+  for (const item of itemRows) {
+    const list = itemsByOrder.get(item.orderId) ?? [];
+    list.push({
+      dish_id: item.dishId,
+      name: sanitizeName(item.name),
+      unit_price: paiseToRupees(item.unitPricePaise),
+      quantity: item.quantity,
+    });
+    itemsByOrder.set(item.orderId, list);
+  }
+
   const at = now();
   return rows.map((r) => {
     const status = statusAt(r.placedAt, r.cancelledAt, at);
@@ -360,6 +390,7 @@ export async function listOrders(userId: string) {
       eta_minutes: r.etaMinutes,
       eta_minutes_left: etaMinutesLeft(r.placedAt, r.etaMinutes, status, at),
       placed_at: r.placedAt.toISOString(),
+      items: itemsByOrder.get(r.id) ?? [],
     };
   });
 }
