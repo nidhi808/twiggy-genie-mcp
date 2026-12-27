@@ -357,7 +357,38 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ---
 
-## 14. Known Limits
+## 14. Test Logins & Feature Status
+
+- **Demo Guest (1-click):** Visit `/login` and click **Try Demo Account (Guest)** — creates an isolated fresh user automatically (no credentials needed).
+- **Automated MCP Test Token:** `POST /api/eval/token` with `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}` returns `{"token":"tw_..."}`.
+- **Self-signup:** Create any account at `/signup` with custom diet, Jain toggle, allergens, city, and budget.
+
+| Requirement | Status |
+|---|---|
+| M1 Auth & Profile | Done (Email/Password, Guest Demo, isolated carts/orders, Jain toggle, custom allergens, pincode/city picker) |
+| M2 Commerce API | Done (search, filters, Haversine ETA, menu, cart, time-derived simulator, closed-kitchen rules) |
+| M3 Remote MCP Server (`/mcp`) | Done (8 typed tools with `inputSchema` & `outputSchema`, Bearer auth, `Origin` check) |
+| M4 Genie Web Agent (`/chat`) | Done (calls live `/mcp` via `@ai-sdk/mcp`, multi-turn edits, clarifying questions, yes-gate) |
+| M5 Guardrails in Code | Done (allergen, diet, budget, >₹2,000 stage-2, cart hash, prompt-injection stripping) |
+| M6 Evals (`scripts/eval.ts`) | Code done; partial 3/3 run complete; full 25+ run pending live Vercel URL |
+| G1 Streaming Tool Trace | Done (collapsible tool steps + instant cart refresh) |
+| G2 Preference Memory | Done (`topItems(userId, 3)` injected as data) |
+| G3 Live Order Tracking | Done (animated scooter timeline via SSE) |
+| Bonus: Voice & Hinglish | Done (`en-IN` Web Speech API input/output + Hinglish prompts & yes-list) |
+| Standout: Safety Receipt, Honest No-Match, Red-Team | Done (`12/12` red-team PASS) |
+
+---
+
+## 15. AI Usage Log
+
+- **Development Assistant:** Google Antigravity — architecture planning, code generation, debugging, refactoring, test creation, and security/audit cleanup.
+- **UI Design:** Google Stitch AI — warm apricot/cream/espresso design system tokens and page layouts (`My Favourites`, `Your Food Bag`, `Live Order Tracking`, `Your Orders`, `Settings & MCP Integrations`, `Restaurant Menu`).
+- **Runtime Agent LLM:** Google Gemini (`gemini-3.5-flash-lite`) via `@ai-sdk/google` — powers `/chat` multi-turn ordering over MCP and `scripts/eval.ts`.
+- **Verification:** All unit tests (`vitest`), type checks (`tsc`), production builds (`next build`), MCP smoke tests, and red-team checks were executed directly against real code and Neon Postgres.
+
+---
+
+## 16. Known Limits
 
 - An external MCP server cannot cryptographically prove a human approved `place_order`; external clients are protected by the two-step confirmation flow (`preview_order` → `place_order`), while Genie adds a code-enforced yes-gate.
 - Between `02:00` and `10:00` IST all dataset restaurants are closed by `open_hours`; use `FORCE_NOW` locally during off-hours testing.
