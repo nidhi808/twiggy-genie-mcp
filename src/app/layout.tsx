@@ -27,6 +27,10 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap"
           rel="stylesheet"
         />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+          rel="stylesheet"
+        />
       </head>
       <body className="min-h-screen flex flex-col bg-soft-white text-deep-espresso">
         <header className="sticky top-0 z-20 bg-warm-cream border-b border-outline">
@@ -48,6 +52,12 @@ export default function RootLayout({
                 className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
               >
                 Discover
+              </Link>
+              <Link
+                href="/favourites"
+                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+              >
+                Favourites
               </Link>
               <Link
                 href="/chat"
