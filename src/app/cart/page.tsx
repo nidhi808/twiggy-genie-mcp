@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import BrandLogo from "@/components/BrandLogo";
 
 interface CartItem {
   dish_id: string;
@@ -211,9 +212,7 @@ export default function CartPage() {
         <div className="h-56 rounded-[24px] bg-warm-cream border border-outline animate-pulse" />
       ) : !cart || cart.items.length === 0 ? (
         <section className="bg-warm-cream border border-outline rounded-[28px] p-10 text-center flex flex-col items-center gap-4 max-w-lg mx-auto shadow-sm">
-          <div className="h-16 w-16 rounded-full bg-apricot-tint flex items-center justify-center text-2xl font-bold text-burnt-orange">
-            TG
-          </div>
+          <BrandLogo variant="icon" surface="light" className="h-20 w-20" />
           <h2 className="font-headline text-2xl font-semibold text-deep-espresso">
             Your food bag is empty
           </h2>

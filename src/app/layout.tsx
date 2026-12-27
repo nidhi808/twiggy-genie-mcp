@@ -52,46 +52,46 @@ export default function RootLayout({
                 <BrandLogo variant="icon" surface="light" className="h-10 w-10" />
               </span>
             </Link>
-            <nav className="flex items-center gap-1 sm:gap-2 text-sm font-semibold text-deep-espresso">
+            <nav className="flex items-center gap-0.5 lg:gap-1.5 text-sm font-semibold text-deep-espresso whitespace-nowrap">
               <Link
                 href="/discover"
-                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+                className="px-2.5 lg:px-3 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors whitespace-nowrap"
               >
                 Discover
               </Link>
               <Link
                 href="/favourites"
-                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+                className="px-2.5 lg:px-3 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors whitespace-nowrap"
               >
                 Favourites
               </Link>
               <Link
                 href="/cart"
-                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+                className="px-2.5 lg:px-3 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors whitespace-nowrap"
               >
                 Bag
               </Link>
               <Link
                 href="/chat"
-                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+                className="px-2.5 lg:px-3 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors whitespace-nowrap"
               >
                 Genie Chat
               </Link>
               <Link
                 href="/orders"
-                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+                className="px-2.5 lg:px-3 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors whitespace-nowrap"
               >
-                Your Orders
+                Orders
               </Link>
               <Link
                 href="/profile"
-                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+                className="px-2.5 lg:px-3 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors whitespace-nowrap"
               >
                 Profile
               </Link>
               <Link
                 href="/settings"
-                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+                className="px-2.5 lg:px-3 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors whitespace-nowrap"
               >
                 Settings
               </Link>

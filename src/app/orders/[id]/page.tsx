@@ -194,9 +194,7 @@ export default function LiveOrderTrackingPage() {
         </div>
 
         <div className="bg-warm-cream border border-outline rounded-[24px] p-4 flex items-center gap-4 shadow-sm self-start lg:self-auto">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-apricot-tint to-golden-soft border border-outline flex items-center justify-center font-bold text-deep-espresso shrink-0">
-            TG
-          </div>
+          <BrandLogo variant="icon" surface="light" className="h-14 w-14" />
           <div className="flex flex-col gap-0.5">
             <span className="font-semibold text-base text-deep-espresso">
               {order.restaurant_name}
