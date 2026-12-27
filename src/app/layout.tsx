@@ -60,6 +60,12 @@ export default function RootLayout({
                 Favourites
               </Link>
               <Link
+                href="/cart"
+                className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
+              >
+                Bag
+              </Link>
+              <Link
                 href="/chat"
                 className="px-3.5 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors"
               >
