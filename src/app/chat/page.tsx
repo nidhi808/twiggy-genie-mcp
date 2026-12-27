@@ -182,12 +182,26 @@ function ToolStepsDisclosure({ tools }: { tools: ToolTraceItem[] }) {
   );
 }
 
-export default function ChatPage() {
-  const [conversationId] = useState(() =>
+const CONV_STORAGE_KEY = "twiggy_chat_conversation_id";
+
+function getOrCreateConversationId(): string {
+  if (typeof window === "undefined") {
+    return "00000000-0000-4000-8000-000000000001";
+  }
+  const saved = window.localStorage.getItem(CONV_STORAGE_KEY);
+  if (saved && /^[0-9a-f-]{36}$/i.test(saved)) {
+    return saved;
+  }
+  const fresh =
     typeof crypto !== "undefined" && crypto.randomUUID
       ? crypto.randomUUID()
-      : "00000000-0000-4000-8000-000000000001"
-  );
+      : "00000000-0000-4000-8000-000000000001";
+  window.localStorage.setItem(CONV_STORAGE_KEY, fresh);
+  return fresh;
+}
+
+export default function ChatPage() {
+  const [conversationId, setConversationId] = useState<string>("");
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -229,8 +243,51 @@ export default function ChatPage() {
   }
 
   useEffect(() => {
+    const id = getOrCreateConversationId();
+    setConversationId(id);
     refreshCart();
+    fetch(`/api/chat?conversationId=${encodeURIComponent(id)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.messages) && data.messages.length > 0) {
+          setMessages(data.messages);
+          const lastAssistant = [...data.messages]
+            .reverse()
+            .find((m: ChatMsg) => m.role === "assistant");
+          const lastPreviewTool = [...(lastAssistant?.tools ?? [])]
+            .reverse()
+            .find(
+              (t: ToolTraceItem) =>
+                (t.toolName === "preview_order" || t.toolName === "place_order") &&
+                !t.isError
+            );
+          if (lastPreviewTool?.toolName === "preview_order") {
+            setHasPreview(true);
+            const sr = (
+              lastPreviewTool.output as {
+                structuredContent?: { safety_report?: SafetyReport };
+              }
+            )?.structuredContent?.safety_report;
+            if (sr) setSafetyReport(sr);
+          }
+        }
+      })
+      .catch(() => undefined);
   }, []);
+
+  function startNewChat() {
+    const fresh =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}`;
+    window.localStorage.setItem(CONV_STORAGE_KEY, fresh);
+    setConversationId(fresh);
+    setMessages([]);
+    setHasPreview(false);
+    setSafetyReport(null);
+    setLiveOrder(null);
+    setError(null);
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -297,11 +354,13 @@ export default function ChatPage() {
     let placedOrderId: string | null = null;
     const toolsMap = new Map<string, ToolTraceItem>();
 
+    const activeConvId = conversationId || getOrCreateConversationId();
+    if (!conversationId) setConversationId(activeConvId);
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ conversationId, message: trimmed }),
+        body: JSON.stringify({ conversationId: activeConvId, message: trimmed }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
@@ -484,21 +543,30 @@ export default function ChatPage() {
               English & Hinglish · Waits for your explicit “yes” before ordering
             </p>
           </div>
-          {cart?.applied_constraints && (
-            <div className="flex flex-wrap gap-1.5 text-xs">
-              <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-medium">
-                {cart.applied_constraints.diet}
-              </span>
-              {cart.applied_constraints.allergens.map((a) => (
-                <span
-                  key={a}
-                  className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium"
-                >
-                  no {a}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {cart?.applied_constraints && (
+              <>
+                <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-medium">
+                  {cart.applied_constraints.diet}
                 </span>
-              ))}
-            </div>
-          )}
+                {cart.applied_constraints.allergens.map((a) => (
+                  <span
+                    key={a}
+                    className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-medium"
+                  >
+                    no {a}
+                  </span>
+                ))}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={startNewChat}
+              className="px-2.5 py-0.5 rounded-full border border-stone-300 bg-white text-stone-700 hover:bg-stone-50 font-medium"
+            >
+              New chat
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
