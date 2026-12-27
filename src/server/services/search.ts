@@ -277,7 +277,22 @@ export async function searchRestaurants(input: SearchInput): Promise<{
     );
 
     const fastestEta = safeDishes[0]!.eta;
-    const top3: DishSummary[] = safeDishes.slice(0, 3).map(({ dish: d }) => ({
+    // Deduplicate by base dish name (strip "(Regular)", "(Large)", "(Combo)", "(Special)")
+    const seenBase = new Set<string>();
+    const uniqueDishes: typeof safeDishes = [];
+    for (const entry of safeDishes) {
+      const base = entry.dish.name
+        .toLowerCase()
+        .replace(/\s*\([^)]*\)\s*/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (seenBase.has(base)) continue;
+      seenBase.add(base);
+      uniqueDishes.push(entry);
+      if (uniqueDishes.length >= 3) break;
+    }
+
+    const top3: DishSummary[] = uniqueDishes.map(({ dish: d }) => ({
       id: d.id,
       name: sanitizeName(d.name),
       price: paiseToRupees(d.pricePaise),
