@@ -141,4 +141,19 @@ describe("searchRestaurants bug fixes", () => {
     expect(returnedDishes[0]?.name).toBe("Jain Idli");
     expect(returnedDishes.every((d) => d.is_jain)).toBe(true);
   });
+
+  it("returns closest safe option when maxPrice misses without relaxing diet", async () => {
+    mockState.profile.diet = "jain";
+    const res = await searchRestaurants({
+      userId: "user-1",
+      maxPrice: 100,
+    });
+
+    expect(res.restaurants).toEqual([]);
+    expect(res.closest_safe_option).toBeDefined();
+    expect(res.closest_safe_option?.dish_name).toBe("Jain Idli");
+    expect(res.closest_safe_option?.miss_by_price).toBe(20);
+    expect(res.note).toMatch(/₹20 over your price limit/);
+    expect(res.note).toMatch(/not relaxed/i);
+  });
 });

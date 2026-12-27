@@ -32,6 +32,28 @@ interface CartDTO {
   applied_constraints: { diet: string; allergens: string[] };
 }
 
+interface SafetyReportItem {
+  dish_id: string;
+  name: string;
+  diet_ok: boolean;
+  allergens_checked: string[];
+  allergens_found: string[];
+}
+
+interface SafetyReport {
+  note: string;
+  diet: string;
+  all_diet_ok: boolean;
+  allergens_checked: string[];
+  items: SafetyReportItem[];
+  total: number;
+  budget: number;
+  within_budget: boolean;
+  eta_minutes: number | null;
+  restaurant_open: boolean;
+  high_value: boolean;
+}
+
 interface LiveOrder {
   orderId: string;
   status: string;
@@ -171,6 +193,7 @@ export default function ChatPage() {
   const [streaming, setStreaming] = useState(false);
   const [cart, setCart] = useState<CartDTO | null>(null);
   const [hasPreview, setHasPreview] = useState(false);
+  const [safetyReport, setSafetyReport] = useState<SafetyReport | null>(null);
   const [liveOrder, setLiveOrder] = useState<LiveOrder | null>(null);
   const [speakReplies, setSpeakReplies] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -185,9 +208,10 @@ export default function ChatPage() {
   }
 
   async function clearCart() {
-    const res = await fetch("/api/cart", { method: "DELETE" });
+      const res = await fetch("/api/cart", { method: "DELETE" });
     if (res.ok) {
       setHasPreview(false);
+      setSafetyReport(null);
       await refreshCart();
     }
   }
@@ -355,8 +379,13 @@ export default function ChatPage() {
                 }
                 if (toolName === "preview_order" && !isError) {
                   sawPreviewThisTurn = true;
+                  const sr = (
+                    output as { structuredContent?: { safety_report?: SafetyReport } }
+                  )?.structuredContent?.safety_report;
+                  if (sr) setSafetyReport(sr);
                 }
                 if (toolName === "place_order" && !isError) {
+                  setSafetyReport(null);
                   const structured = (
                     output as { structuredContent?: { order_id?: string } }
                   )?.structuredContent;
@@ -525,6 +554,48 @@ export default function ChatPage() {
               )}
             </div>
           ))}
+
+          {safetyReport && hasPreview && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs space-y-2">
+              <div className="flex items-center justify-between font-semibold text-emerald-900">
+                <span>Safety Receipt</span>
+                <span className="font-normal text-[11px] text-emerald-800">
+                  {safetyReport.note}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-900">
+                  Diet ({safetyReport.diet}): {safetyReport.all_diet_ok ? "OK" : "Blocked"}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-900">
+                  Budget: ₹{safetyReport.total}/₹{safetyReport.budget}{" "}
+                  {safetyReport.within_budget ? "OK" : "Over"}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-900">
+                  Restaurant: {safetyReport.restaurant_open ? "Open" : "Closed"}
+                </span>
+                {safetyReport.eta_minutes != null && (
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-900">
+                    ETA: ~{safetyReport.eta_minutes} min
+                  </span>
+                )}
+                {safetyReport.high_value && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900">
+                    High value (&gt;₹2,000): 2nd yes required
+                  </span>
+                )}
+              </div>
+              <ul className="space-y-1 text-[11px] text-emerald-950">
+                {safetyReport.items.map((item) => (
+                  <li key={item.dish_id}>
+                    • {item.name}: diet {item.diet_ok ? "OK" : "FAIL"} · allergens
+                    checked [{item.allergens_checked.join(", ") || "none"}] · found
+                    per menu data [{item.allergens_found.join(", ") || "none"}]
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {liveOrder && (
             <div className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-xs">

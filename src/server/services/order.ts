@@ -90,12 +90,47 @@ export async function previewOrder(userId: string) {
     throw new AppError("INTERNAL", "Failed to create confirmation.");
   }
 
+  const safetyItems = items.map((item) => {
+    const check = checkDish(
+      {
+        id: item.dishId,
+        name: item.name,
+        vegType: item.vegType,
+        jainFriendly: item.jainFriendly,
+        allergens: item.allergens,
+      },
+      constraints
+    );
+    return {
+      dish_id: item.dishId,
+      name: sanitizeName(item.name),
+      diet_ok: check.allowed || check.code !== "DIET_CONFLICT",
+      allergens_checked: constraints.allergens,
+      allergens_found: item.allergens ?? [],
+    };
+  });
+
+  const safety_report = {
+    note: "Checks are based on menu data.",
+    diet: constraints.diet,
+    all_diet_ok: safetyItems.every((i) => i.diet_ok),
+    allergens_checked: constraints.allergens,
+    items: safetyItems,
+    total: paiseToRupees(rawTotalPaise),
+    budget: paiseToRupees(constraints.budgetPaise),
+    within_budget: rawTotalPaise <= constraints.budgetPaise,
+    eta_minutes: dto.eta_minutes,
+    restaurant_open: Boolean(dto.restaurant?.is_open),
+    high_value: rawTotalPaise > HIGH_VALUE_THRESHOLD_PAISE,
+  };
+
   return {
     confirmation_id: conf.id,
     cart: dto,
     delivery_address: address,
     expires_at: conf.expiresAt.toISOString(),
     high_value: rawTotalPaise > HIGH_VALUE_THRESHOLD_PAISE,
+    safety_report,
   };
 }
 

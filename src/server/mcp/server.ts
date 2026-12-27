@@ -211,14 +211,17 @@ export function buildMcpServer(userId: string): McpServer {
         const itemLines = preview.cart.items.map(
           (i) => `${i.quantity}x ${i.name} (₹${i.line_total})`
         );
+        const sr = preview.safety_report;
+        const safetySummary = `Safety Receipt (${sr.note}): diet=${sr.diet} ${sr.all_diet_ok ? "OK" : "FAIL"}, allergens_checked=[${sr.allergens_checked.join(",") || "none"}], budget=₹${sr.total}/₹${sr.budget} ${sr.within_budget ? "OK" : "OVER"}, restaurant_open=${sr.restaurant_open ? "yes" : "no"}, high_value=${sr.high_value ? "yes" : "no"}.`;
         return {
-          summary: `Preview ready from ${preview.cart.restaurant?.name ?? "restaurant"}: ${itemLines.join(", ")}. Total ₹${preview.cart.total}, ETA ${preview.cart.eta_minutes ?? "?"} min, address="${preview.delivery_address}", confirmation_id=${preview.confirmation_id}${preview.high_value ? " (high value > ₹2,000: will require a second confirmation)" : ""}.`,
+          summary: `Preview ready from ${preview.cart.restaurant?.name ?? "restaurant"}: ${itemLines.join(", ")}. Total ₹${preview.cart.total}, ETA ${preview.cart.eta_minutes ?? "?"} min, address="${preview.delivery_address}", confirmation_id=${preview.confirmation_id}${preview.high_value ? " (high value > ₹2,000: will require a second confirmation)" : ""}.\n${safetySummary}`,
           data: {
             confirmation_id: preview.confirmation_id,
             cart: presentCart(preview.cart),
             delivery_address: preview.delivery_address,
             expires_at: preview.expires_at,
             high_value: preview.high_value,
+            safety_report: preview.safety_report,
           },
         };
       })

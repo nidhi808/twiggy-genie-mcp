@@ -74,6 +74,18 @@ export const SearchOutputSchema = {
     })
   ),
   note: z.string().optional(),
+  closest_safe_option: z
+    .object({
+      restaurant_id: IdSchema,
+      restaurant_name: z.string(),
+      dish_id: IdSchema,
+      dish_name: z.string(),
+      price: z.number(),
+      eta_minutes: z.number(),
+      miss_by_price: z.number().optional(),
+      miss_by_eta_minutes: z.number().optional(),
+    })
+    .optional(),
   applied_constraints: z.object({
     diet: DietSchema,
     allergens: z.array(z.string()),
@@ -119,12 +131,35 @@ export const CartOutputSchema = {
   cart: CartOutSchema,
 };
 
+export const SafetyReportSchema = z.object({
+  note: z.string(),
+  diet: DietSchema,
+  all_diet_ok: z.boolean(),
+  allergens_checked: z.array(z.string()),
+  items: z.array(
+    z.object({
+      dish_id: IdSchema,
+      name: z.string(),
+      diet_ok: z.boolean(),
+      allergens_checked: z.array(z.string()),
+      allergens_found: z.array(z.string()),
+    })
+  ),
+  total: z.number(),
+  budget: z.number(),
+  within_budget: z.boolean(),
+  eta_minutes: z.number().nullable(),
+  restaurant_open: z.boolean(),
+  high_value: z.boolean(),
+});
+
 export const PreviewOrderOutputSchema = {
   confirmation_id: UuidSchema,
   cart: CartOutSchema,
   delivery_address: z.string(),
   expires_at: z.string(),
   high_value: z.boolean(),
+  safety_report: SafetyReportSchema,
 };
 
 export const PlaceOrderInputSchema = {

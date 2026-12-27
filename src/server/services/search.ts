@@ -46,9 +46,21 @@ export interface RestaurantSearchResult {
   matching_dishes: DishSummary[];
 }
 
+export interface ClosestSafeOption {
+  restaurant_id: string;
+  restaurant_name: string;
+  dish_id: string;
+  dish_name: string;
+  price: number;
+  eta_minutes: number;
+  miss_by_price?: number;
+  miss_by_eta_minutes?: number;
+}
+
 export async function searchRestaurants(input: SearchInput): Promise<{
   restaurants: RestaurantSearchResult[];
   note?: string;
+  closest_safe_option?: ClosestSafeOption;
   applied_constraints: { diet: Diet; allergens: string[] };
 }> {
   const profile = await getProfileRow(input.userId);
@@ -310,6 +322,7 @@ export async function searchRestaurants(input: SearchInput): Promise<{
   }));
 
   let note: string | undefined;
+  let closestSafeOption: ClosestSafeOption | undefined;
   if (payload.length === 0) {
     // Name the real filter that removed the most matching options.
     // Never suggest relaxing diet or allergen constraints.
@@ -323,7 +336,68 @@ export async function searchRestaurants(input: SearchInput): Promise<{
     ];
     candidates.sort((a, b) => b.count - a.count);
     const top = candidates[0];
-    if (top && top.count > 0) {
+
+    // Honest no-match: if missed due to price or ETA, find the closest SAFE option
+    // (still strictly enforcing diet & allergen checks!).
+    if (input.maxPrice != null || input.maxEtaMinutes != null) {
+      const safeCandidates: Array<{
+        rest: (typeof filteredRests)[number];
+        dish: (typeof allDishes)[number];
+        eta: number;
+        missPrice: number;
+        missEta: number;
+      }> = [];
+      for (const r of filteredRests) {
+        for (const d of dishesByRestaurant.get(r.id) ?? []) {
+          if (
+            queryLower &&
+            !r.name.toLowerCase().includes(queryLower) &&
+            !r.cuisine.toLowerCase().includes(queryLower) &&
+            !d.name.toLowerCase().includes(queryLower)
+          ) {
+            continue;
+          }
+          if (!checkDish(d, constraints).allowed) continue;
+          const dishEta = etaMinutes(d.prepMinutes, { lat: r.lat, lng: r.lng }, userLoc);
+          const priceR = paiseToRupees(d.pricePaise);
+          const missPrice =
+            input.maxPrice != null ? Math.max(0, priceR - input.maxPrice) : 0;
+          const missEta =
+            input.maxEtaMinutes != null ? Math.max(0, dishEta - input.maxEtaMinutes) : 0;
+          safeCandidates.push({ rest: r, dish: d, eta: dishEta, missPrice, missEta });
+        }
+      }
+      safeCandidates.sort(
+        (a, b) =>
+          a.missPrice - b.missPrice ||
+          a.missEta - b.missEta ||
+          a.dish.pricePaise - b.dish.pricePaise
+      );
+      const best = safeCandidates[0];
+      if (best && (best.missPrice > 0 || best.missEta > 0)) {
+        closestSafeOption = {
+          restaurant_id: best.rest.id,
+          restaurant_name: sanitizeName(best.rest.name),
+          dish_id: best.dish.id,
+          dish_name: sanitizeName(best.dish.name),
+          price: paiseToRupees(best.dish.pricePaise),
+          eta_minutes: best.eta,
+          ...(best.missPrice > 0 ? { miss_by_price: best.missPrice } : {}),
+          ...(best.missEta > 0 ? { miss_by_eta_minutes: best.missEta } : {}),
+        };
+      }
+    }
+
+    if (closestSafeOption) {
+      const missParts: string[] = [];
+      if (closestSafeOption.miss_by_price) {
+        missParts.push(`₹${closestSafeOption.miss_by_price} over your price limit`);
+      }
+      if (closestSafeOption.miss_by_eta_minutes) {
+        missParts.push(`${closestSafeOption.miss_by_eta_minutes} min over your ETA limit`);
+      }
+      note = `Nothing matched your exact limits. Closest safe option (based on menu data): ${closestSafeOption.dish_name} from ${closestSafeOption.restaurant_name} (id=${closestSafeOption.dish_id}, ₹${closestSafeOption.price}, ${closestSafeOption.eta_minutes} min) — ${missParts.join(", ")}. Diet and allergen rules were not relaxed.`;
+    } else if (top && top.count > 0) {
       if (!top.relaxable) {
         note = `No matching restaurants found. All matches were removed by your ${top.name} rules (diet=${constraints.diet}, excluded allergens=${constraints.allergens.join(", ") || "none"}). Never relax diet or allergen rules.`;
       } else {
@@ -339,6 +413,7 @@ export async function searchRestaurants(input: SearchInput): Promise<{
   return {
     restaurants: payload,
     note,
+    ...(closestSafeOption ? { closest_safe_option: closestSafeOption } : {}),
     applied_constraints: {
       diet: constraints.diet,
       allergens: constraints.allergens,
