@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db/client";
-import { dishes, restaurants, type Diet } from "@/server/db/schema";
+import { carts, dishes, restaurants, type Diet } from "@/server/db/schema";
 import { AppError } from "@/server/lib/errors";
 import { isRestaurantCurrentlyOpen } from "@/server/lib/time";
 import { paiseToRupees, rupeesToPaise } from "@/server/lib/money";
@@ -39,10 +39,29 @@ export async function getMenu(input: {
     throw new AppError("NOT_FOUND", `Restaurant "${input.restaurantId}" not found.`);
   }
 
+  const [cart] = await db
+    .select({
+      extraDiet: carts.extraDiet,
+      extraAllergens: carts.extraAllergens,
+      budgetPaise: carts.budgetPaise,
+      constraintsExpiresAt: carts.constraintsExpiresAt,
+    })
+    .from(carts)
+    .where(eq(carts.userId, input.userId))
+    .limit(1);
+
+  const cartConstraintsValid =
+    cart?.constraintsExpiresAt != null &&
+    cart.constraintsExpiresAt.getTime() > Date.now();
+
   const constraints = computeEffectiveConstraints({
     profileDiet: profile.diet,
     profileAllergens: profile.allergens,
     profileBudgetPaise: profile.defaultBudgetPaise,
+    cartDiet: cart?.extraDiet,
+    cartAllergens: cart?.extraAllergens,
+    cartBudgetPaise: cart?.budgetPaise,
+    cartConstraintsValid,
     requestDiet: input.diet,
     requestAllergens: input.excludeAllergens,
   });

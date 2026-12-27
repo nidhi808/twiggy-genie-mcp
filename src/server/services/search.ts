@@ -1,6 +1,6 @@
-import { inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
-import { dishes, restaurants, type Diet } from "@/server/db/schema";
+import { carts, dishes, restaurants, type Diet } from "@/server/db/schema";
 import { isRestaurantCurrentlyOpen, now } from "@/server/lib/time";
 import { paiseToRupees, rupeesToPaise } from "@/server/lib/money";
 import { etaMinutes } from "@/server/services/geo";
@@ -52,10 +52,29 @@ export async function searchRestaurants(input: SearchInput): Promise<{
   applied_constraints: { diet: Diet; allergens: string[] };
 }> {
   const profile = await getProfileRow(input.userId);
+  const [cart] = await db
+    .select({
+      extraDiet: carts.extraDiet,
+      extraAllergens: carts.extraAllergens,
+      budgetPaise: carts.budgetPaise,
+      constraintsExpiresAt: carts.constraintsExpiresAt,
+    })
+    .from(carts)
+    .where(eq(carts.userId, input.userId))
+    .limit(1);
+
+  const cartConstraintsValid =
+    cart?.constraintsExpiresAt != null &&
+    cart.constraintsExpiresAt.getTime() > Date.now();
+
   const constraints = computeEffectiveConstraints({
     profileDiet: profile.diet,
     profileAllergens: profile.allergens,
     profileBudgetPaise: profile.defaultBudgetPaise,
+    cartDiet: cart?.extraDiet,
+    cartAllergens: cart?.extraAllergens,
+    cartBudgetPaise: cart?.budgetPaise,
+    cartConstraintsValid,
     requestDiet: input.vegOnly ? "veg" : input.diet,
     requestAllergens: input.excludeAllergens,
   });
@@ -103,6 +122,42 @@ export async function searchRestaurants(input: SearchInput): Promise<{
     })
     .from(restaurants)
     .where(sql`lower(${restaurants.city}) = lower(${profile.city})`);
+
+  // Check whether `query` matches ANY dish, restaurant, or cuisine name in the city
+  // BEFORE applying diet, allergen, price, ETA, or open-status filters.
+  const rawQueryDisplay = input.query?.trim() ?? "";
+  if (queryLower) {
+    const cityRestMatches = cityRestaurants.some(
+      (r) =>
+        r.name.toLowerCase().includes(queryLower) ||
+        r.cuisine.toLowerCase().includes(queryLower)
+    );
+    let cityDishMatches = false;
+    if (!cityRestMatches && cityRestaurants.length > 0) {
+      const cityDishRows = await db
+        .select({ name: dishes.name })
+        .from(dishes)
+        .where(
+          inArray(
+            dishes.restaurantId,
+            cityRestaurants.map((r) => r.id)
+          )
+        );
+      cityDishMatches = cityDishRows.some((d) =>
+        d.name.toLowerCase().includes(queryLower)
+      );
+    }
+    if (!cityRestMatches && !cityDishMatches) {
+      return {
+        restaurants: [],
+        note: `No dish or restaurant named '${rawQueryDisplay}' is available in ${profile.city}.`,
+        applied_constraints: {
+          diet: constraints.diet,
+          allergens: constraints.allergens,
+        },
+      };
+    }
+  }
 
   const openRestaurants = cityRestaurants.filter((r) =>
     isRestaurantCurrentlyOpen(r, currentTime)
@@ -244,19 +299,24 @@ export async function searchRestaurants(input: SearchInput): Promise<{
 
   let note: string | undefined;
   if (payload.length === 0) {
-    // Never suggest relaxing diet or allergen constraints
-    const relaxable = [
-      ["price", removedByFilter.price],
-      ["eta", removedByFilter.eta],
-      ["spice", removedByFilter.spice],
-      ["rating", removedByFilter.rating],
-      ["cuisine", removedByFilter.cuisine],
-      ["query", removedByFilter.query],
-    ] as Array<[string, number]>;
-    relaxable.sort((a, b) => b[1] - a[1]);
-    const top = relaxable[0];
-    if (top && top[1] > 0) {
-      note = `No matching restaurants found. The "${top[0]}" filter removed the most options; consider asking the user if they want to relax it. Never relax diet or allergen rules.`;
+    // Name the real filter that removed the most matching options.
+    // Never suggest relaxing diet or allergen constraints.
+    const candidates = [
+      { name: "diet/allergen", count: removedByFilter.diet_or_allergen, relaxable: false },
+      { name: "price", count: removedByFilter.price, relaxable: true },
+      { name: "eta", count: removedByFilter.eta, relaxable: true },
+      { name: "spice", count: removedByFilter.spice, relaxable: true },
+      { name: "rating", count: removedByFilter.rating, relaxable: true },
+      { name: "cuisine", count: removedByFilter.cuisine, relaxable: true },
+    ];
+    candidates.sort((a, b) => b.count - a.count);
+    const top = candidates[0];
+    if (top && top.count > 0) {
+      if (!top.relaxable) {
+        note = `No matching restaurants found. All matches were removed by your ${top.name} rules (diet=${constraints.diet}, excluded allergens=${constraints.allergens.join(", ") || "none"}). Never relax diet or allergen rules.`;
+      } else {
+        note = `No matching restaurants found. The "${top.name}" filter removed the most options; consider asking the user if they want to relax it. Never relax diet or allergen rules.`;
+      }
     } else if (removedByFilter.closed === cityRestaurants.length) {
       note = `All restaurants in ${profile.city} are currently closed.`;
     } else {
