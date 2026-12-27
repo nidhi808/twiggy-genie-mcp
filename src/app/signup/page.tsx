@@ -116,9 +116,9 @@ export default function SignupPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-10">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
-        <h1 className="text-2xl font-bold mb-1">Create your Twiggy profile</h1>
-        <p className="text-sm text-stone-500 mb-6">
+      <div className="bg-warm-cream border border-outline rounded-[24px] p-7 shadow-[0_16px_40px_-12px_rgba(56,35,23,0.14)]">
+        <h1 className="font-headline text-2xl font-semibold text-deep-espresso mb-1">Create your Twiggy profile</h1>
+        <p className="text-sm text-on-surface-muted mb-6">
           Guardrails use your diet, allergens, city, and budget on every order.
         </p>
         {error && (

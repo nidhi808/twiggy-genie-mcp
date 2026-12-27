@@ -76,8 +76,8 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
-        <h1 className="text-2xl font-bold mb-4">Your Profile & Guardrails</h1>
+      <div className="bg-warm-cream border border-outline rounded-[24px] p-7 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)]">
+        <h1 className="font-headline text-2xl font-semibold text-deep-espresso mb-4">Your Profile & Guardrails</h1>
         {status && (
           <div className="mb-4 p-3 rounded-lg bg-orange-50 border border-orange-200 text-sm text-orange-800">
             {status}
@@ -212,8 +212,8 @@ export default function ProfilePage() {
         </form>
       </div>
 
-      <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-sm">
-        <h2 className="text-lg font-bold mb-2">MCP Bearer Token</h2>
+      <div className="bg-warm-cream border border-outline rounded-[24px] p-7 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)]">
+        <h2 className="font-headline text-lg font-semibold text-deep-espresso mb-2">MCP Bearer Token</h2>
         <p className="text-sm text-stone-600 mb-3">
           Generate a personal bearer token to connect Claude Desktop, Cursor, or
           MCP Inspector to <code>/mcp</code>.
