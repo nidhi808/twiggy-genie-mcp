@@ -16,61 +16,10 @@ interface FavDish {
   restaurantOpen: boolean;
 }
 
-const DEFAULT_FAVS: FavDish[] = [
-  {
-    id: "D0001",
-    name: "Mysore Masala Dosa",
-    restaurantId: "R001",
-    restaurant: "Chaat Hub 1",
-    cuisine: "South Indian",
-    price: 343,
-    eta: "22–28 min",
-    vegType: "veg",
-    jainFriendly: false,
-    restaurantOpen: true,
-  },
-  {
-    id: "D0003",
-    name: "Rava Upma",
-    restaurantId: "R001",
-    restaurant: "Chaat Hub 1",
-    cuisine: "South Indian",
-    price: 343,
-    eta: "20–26 min",
-    vegType: "veg",
-    jainFriendly: true,
-    restaurantOpen: true,
-  },
-  {
-    id: "D0006",
-    name: "Medu Vada",
-    restaurantId: "R001",
-    restaurant: "Chaat Hub 1",
-    cuisine: "South Indian",
-    price: 343,
-    eta: "24–30 min",
-    vegType: "veg",
-    jainFriendly: true,
-    restaurantOpen: true,
-  },
-  {
-    id: "D0026",
-    name: "Dosa Express Special",
-    restaurantId: "R002",
-    restaurant: "Dosa Express 2",
-    cuisine: "South Indian",
-    price: 272,
-    eta: "25–30 min",
-    vegType: "veg",
-    jainFriendly: true,
-    restaurantOpen: true,
-  },
-];
-
 const FAV_KEY = "twiggy_genie_favourites";
 
 export default function FavouritesPage() {
-  const [favourites, setFavourites] = useState<FavDish[]>(DEFAULT_FAVS);
+  const [favourites, setFavourites] = useState<FavDish[]>([]);
   const [activeDiet, setActiveDiet] = useState<"all" | "Vegetarian" | "Jain">("all");
   const [cuisine, setCuisine] = useState("All");
   const [sort, setSort] = useState<"recent" | "price-asc" | "price-desc">("recent");
@@ -82,8 +31,6 @@ export default function FavouritesPage() {
       if (saved) {
         const parsed = JSON.parse(saved) as FavDish[];
         if (Array.isArray(parsed)) setFavourites(parsed);
-      } else {
-        window.localStorage.setItem(FAV_KEY, JSON.stringify(DEFAULT_FAVS));
       }
     } catch {
       // ignore storage errors
@@ -316,11 +263,25 @@ export default function FavouritesPage() {
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-sm border border-basil-green-deep shrink-0">
-                          <span className="w-1.5 h-1.5 rounded-full bg-basil-green-deep" />
+                        <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-sm border shrink-0 border-outline-strong">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              dish.vegType === "veg"
+                                ? "bg-basil-green-deep"
+                                : dish.vegType === "egg"
+                                ? "bg-golden-yellow"
+                                : "bg-red-600"
+                            }`}
+                          />
                         </span>
                         <span className="text-xs font-medium text-on-surface-muted">
-                          {dish.jainFriendly ? "Veg · Jain" : "Vegetarian"}
+                          {dish.jainFriendly
+                            ? "Veg · Jain"
+                            : dish.vegType === "veg"
+                            ? "Vegetarian"
+                            : dish.vegType === "egg"
+                            ? "Eggetarian"
+                            : "Non-veg"}
                         </span>
                       </span>
                       <span className="text-xs font-mono text-on-surface-muted">

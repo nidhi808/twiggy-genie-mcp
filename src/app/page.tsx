@@ -10,30 +10,24 @@ const CUISINES = [
   { name: "Pure Veg & Jain", desc: "Light, Fresh & Safe", bg: "bg-basil-soft" },
 ];
 
-const FEATURED_PICKS = [
+const SAFE_STEPS = [
   {
-    restaurant: "Chaat Hub 1",
-    dish: "Mysore Masala Dosa",
-    price: "₹343",
-    eta: "22 min",
-    rating: "4.7",
-    tag: "Pure Veg",
+    step: "01",
+    title: "Diet & allergen lock",
+    desc: "Every dish is checked against your profile in server code before it enters the cart.",
+    badge: "Fail-closed",
   },
   {
-    restaurant: "Dosa Express 2",
-    dish: "Rava Upma (Special)",
-    price: "₹272",
-    eta: "26 min",
-    rating: "4.5",
-    tag: "Jain",
+    step: "02",
+    title: "Safety Receipt preview",
+    desc: "Inspect exact items, ETA, budget, and menu-data allergen checks before ordering.",
+    badge: "Verified",
   },
   {
-    restaurant: "Royal Corner 4",
-    dish: "Hyderabadi Dum Biryani",
-    price: "₹286",
-    eta: "29 min",
-    rating: "4.6",
-    tag: "Popular",
+    step: "03",
+    title: "Explicit confirmation",
+    desc: "Single-use confirmation IDs plus a second check for orders above ₹2,000.",
+    badge: "Yes-gate",
   },
 ];
 
@@ -75,34 +69,29 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Elevated Warm Cream Dish Cards */}
+          {/* Elevated Warm Cream Guardrail Highlights (no hardcoded dishes) */}
           <div className="space-y-3">
-            {FEATURED_PICKS.map((item) => (
+            {SAFE_STEPS.map((item) => (
               <article
-                key={item.dish}
-                className="rounded-[20px] bg-warm-cream border border-outline p-4 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)] flex items-center justify-between gap-4"
+                key={item.step}
+                className="rounded-[20px] bg-warm-cream border border-outline p-4 shadow-[0_12px_32px_-8px_rgba(56,35,23,0.12)] flex items-start justify-between gap-4"
               >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-headline text-base font-semibold text-deep-espresso">
-                      {item.dish}
-                    </h3>
-                    <span className="inline-flex items-center bg-golden-soft text-deep-espresso px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums">
-                      ★ {item.rating}
-                    </span>
-                  </div>
-                  <p className="text-sm text-on-surface-muted">
-                    {item.restaurant} · {item.eta}
-                  </p>
-                </div>
-                <div className="text-right shrink-0 space-y-1">
-                  <div className="font-semibold text-base text-deep-espresso tabular-nums">
-                    {item.price}
-                  </div>
-                  <span className="inline-block bg-basil-soft text-basil-green-deep text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                    {item.tag}
+                <div className="flex items-start gap-3">
+                  <span className="font-mono text-xs font-semibold bg-apricot-tint text-deep-espresso px-2 py-1 rounded-lg border border-outline shrink-0">
+                    {item.step}
                   </span>
+                  <div className="space-y-1">
+                    <h3 className="font-headline text-base font-semibold text-deep-espresso">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-on-surface-muted leading-snug">
+                      {item.desc}
+                    </p>
+                  </div>
                 </div>
+                <span className="inline-block bg-basil-soft text-basil-green-deep text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
+                  {item.badge}
+                </span>
               </article>
             ))}
           </div>
