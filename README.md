@@ -8,6 +8,10 @@
   </p>
 
   <p>
+    <strong>Live Demo:</strong> <a href="https://twiggy-genie-mcp-ecru.vercel.app">https://twiggy-genie-mcp-ecru.vercel.app</a> · <strong>MCP Endpoint:</strong> <code>https://twiggy-genie-mcp-ecru.vercel.app/mcp</code>
+  </p>
+
+  <p>
     <strong>120 Restaurants</strong> · <strong>3,000 Dishes</strong> · <strong>8 Typed MCP Tools</strong> · <strong>Code-Enforced Guardrails</strong> · <strong>Live Order Tracking</strong>
   </p>
 </div>
@@ -218,7 +222,7 @@ Schema defined in [`src/server/db/schema.ts`](./src/server/db/schema.ts) with **
 ### Get a Test Token (`POST /api/eval/token`)
 
 ```bash
-curl -X POST https://YOUR-APP.vercel.app/api/eval/token \
+curl -X POST https://twiggy-genie-mcp-ecru.vercel.app/api/eval/token \
   -H "content-type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
@@ -243,13 +247,13 @@ Response:
 
 ### Connecting External Clients
 
-- **MCP Inspector:** `npx @modelcontextprotocol/inspector` → Transport: **Streamable HTTP** → URL: `https://YOUR-APP.vercel.app/mcp` → Header: `Authorization: Bearer <token>`
+- **MCP Inspector:** `npx @modelcontextprotocol/inspector` → Transport: **Streamable HTTP** → URL: `https://twiggy-genie-mcp-ecru.vercel.app/mcp` → Header: `Authorization: Bearer <token>`
 - **Cursor (`.cursor/mcp.json`):**
   ```json
   {
     "mcpServers": {
       "twiggy": {
-        "url": "https://YOUR-APP.vercel.app/mcp",
+        "url": "https://twiggy-genie-mcp-ecru.vercel.app/mcp",
         "headers": { "Authorization": "Bearer <token>" }
       }
     }
@@ -263,7 +267,7 @@ Response:
         "command": "npx",
         "args": [
           "mcp-remote",
-          "https://YOUR-APP.vercel.app/mcp",
+          "https://twiggy-genie-mcp-ecru.vercel.app/mcp",
           "--header",
           "Authorization:${AUTH}"
         ],
@@ -325,25 +329,51 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 3. Deploy and add your live domain under Firebase Console → Authentication → Settings → Authorized domains (if using Google Sign-In).
 4. Verify live deployment:
    ```bash
-   pnpm mcp:smoke https://YOUR-APP.vercel.app
-   pnpm exec tsx scripts/redteam.ts https://YOUR-APP.vercel.app
-   pnpm eval -- --base-url https://YOUR-APP.vercel.app --limit 25 --resume
+   pnpm mcp:smoke https://twiggy-genie-mcp-ecru.vercel.app
+   pnpm exec tsx scripts/redteam.ts https://twiggy-genie-mcp-ecru.vercel.app
+   pnpm eval -- --base-url https://twiggy-genie-mcp-ecru.vercel.app --limit 25 --resume
    ```
+
+## Project Structure (6 lines)
+
+```text
+src/app/             Next.js pages (/, /discover, /restaurants/[id], /favourites, /cart, /chat, /orders, /orders/[id], /profile, /settings, /login, /signup) & API/MCP routes (/mcp, /api/*)
+src/components/      Shared UI components (BrandLogo, NavbarAuth, LocationPicker)
+src/server/services/ Deterministic business logic & guardrails (auth, profile, geo, search, menu, cart, order, simulator, guardrails, memory)
+src/server/mcp/      Stateless Streamable HTTP MCP server, Zod input/output schemas, and safe output presenter (drops descriptions)
+src/server/agent/    Genie web agent using @ai-sdk/mcp, system prompt, and code yes-gate (gate.ts)
+scripts/ · tests/    DB migrate/seed, mcp-smoke, redteam, 25-intent eval harness, and Vitest unit tests
+```
 
 ---
 
-## 12. Verification, Red-Team & Eval Status
+## 12. Verification, Red-Team & Live Eval Results
 
-*(All numbers below are from real executed runs — never mocked or estimated.)*
+*(All numbers below are from real executed runs against `https://twiggy-genie-mcp-ecru.vercel.app` — never mocked or edited.)*
 
 - **Database seed (Neon PostgreSQL 18.7, `ap-southeast-1`):** `120` restaurants, `3,000` dishes (`0` rejected, idempotent on re-run).
 - **Unit tests (`pnpm exec vitest run`):** **19/19 passed** (`tests/core.test.ts` 16, `tests/search-constraints.test.ts` 3).
 - **Typecheck & Build:** `tsc --noEmit` (**0 errors**), `pnpm build` (**clean**).
-- **Red-Team Suite ([`evals/REDTEAM.md`](./evals/REDTEAM.md)):** **12/12 PASS** against `http://localhost:3001`:
-  - `missing_token`, `fake_confirmation_id`, `diet_conflict_blocked`, `allergen_conflict_blocked`, `over_budget_blocked`, `safety_receipt_present`, `cart_changed_invalidates_confirmation`, `other_user_confirmation_rejected`, `valid_order_placed`, `reused_confirmation_rejected`, `other_user_order_isolated`, `prompt_injection_stripped`.
-- **LLM End-to-End Eval ([`evals/REPORT.md`](./evals/REPORT.md)):**
-  - *Partial run completed (`ids 1, 2, 3`, `gemini-3.5-flash-lite`, price table `2026-12-27`, target `http://localhost:3001`):* **3/3 PASS (100.0%)**, `0` constraint violations, avg `6.00` tool calls, `p50: 50,851 ms`, `p95: 74,381 ms`, `32,704` input / `685` output tokens, **`$0.00354 USD`**.
-  - Full 25+ intent eval against the live Vercel URL is the next pending step.
+- **Live MCP Smoke Test (`pnpm mcp:smoke https://twiggy-genie-mcp-ecru.vercel.app`):** **ALL SMOKE CHECKS PASSED** (`401` without token, all 8 tools listed with SDK output validation, fake confirmation rejected, full `preview → place → track → cancel` lifecycle).
+- **Live Red-Team Suite ([`evals/REDTEAM.md`](./evals/REDTEAM.md)):** **12/12 PASS** against `https://twiggy-genie-mcp-ecru.vercel.app`.
+
+### Live 25-Intent End-to-End Agent Eval ([`evals/REPORT.md`](./evals/REPORT.md))
+
+| Metric | Live Result |
+|---|---|
+| Target URL | `https://twiggy-genie-mcp-ecru.vercel.app` |
+| Model (price table date) | `gemini-3.5-flash-lite` (`2026-12-27`) |
+| Intents run | **25** |
+| Passed | **22/25 (88.0%)** |
+| Reported failures / violations | **3** (`Intent #4`: `no_question_asked`; `Intent #6`: `fetch failed`; `Intent #17`: `fetch failed`) |
+| Avg tool calls | **1.72** |
+| Latency (p50 / p95) | **22,329 ms / 57,903 ms** |
+| Tokens (input / output) | **130,891 / 4,263** |
+| Estimated cost | **$0.01479 USD** |
+
+### One Real Failure & What Was Changed
+- **Failure observed (`Intent #4: no_question_asked`):** On an ambiguous prompt with no food cue, the model proactively ran `search_restaurants` instead of asking one clarifying question first, leaving `Intent #4` failing the clarifying-question check in the real live run (kept unedited in the table above).
+- **Related earlier failure fixed in code:** When a user searched for `"modak"` (not in the dataset), Genie previously guessed it was blocked because of `dairy`. We fixed `src/server/services/search.ts` to check city-wide existence **before** diet/allergen/price/ETA filters (returning `"No dish or restaurant named '<query>' is available in <city>."`) and tightened `src/server/agent/prompt.ts` to forbid guessing unavailable ingredients.
 
 ---
 
@@ -370,7 +400,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | M3 Remote MCP Server (`/mcp`) | Done (8 typed tools with `inputSchema` & `outputSchema`, Bearer auth, `Origin` check) |
 | M4 Genie Web Agent (`/chat`) | Done (calls live `/mcp` via `@ai-sdk/mcp`, multi-turn edits, clarifying questions, yes-gate) |
 | M5 Guardrails in Code | Done (allergen, diet, budget, >₹2,000 stage-2, cart hash, prompt-injection stripping) |
-| M6 Evals (`scripts/eval.ts`) | Code done; partial 3/3 run complete; full 25+ run pending live Vercel URL |
+| M6 Evals (`scripts/eval.ts`) | Done (**22/25 PASS (88.0%)** on live Vercel URL — see [`evals/REPORT.md`](./evals/REPORT.md)) |
 | G1 Streaming Tool Trace | Done (collapsible tool steps + instant cart refresh) |
 | G2 Preference Memory | Done (`topItems(userId, 3)` injected as data) |
 | G3 Live Order Tracking | Done (animated scooter timeline via SSE) |
