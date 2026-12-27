@@ -67,6 +67,22 @@ const TOOL_LABELS: Record<string, { running: string; done: string }> = {
   cancel_order: { running: "Cancelling order…", done: "Cancelled order" },
 };
 
+function renderFormattedText(text: string): React.ReactNode {
+  // Strip any stray lone asterisks and convert **bold** into <strong> cleanly
+  const cleaned = text.replace(/\*{3,}/g, "**");
+  const segments = cleaned.split(/(\*\*[^*]+\*\*)/g);
+  return segments.map((seg, idx) => {
+    if (seg.startsWith("**") && seg.endsWith("**") && seg.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-stone-950">
+          {seg.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{seg.replace(/\*/g, "")}</span>;
+  });
+}
+
 function summarizeOutput(output: unknown): string {
   if (!output) return "";
   if (typeof output === "string") return output.slice(0, 220);
@@ -496,7 +512,9 @@ export default function ChatPage() {
                       : "bg-stone-100 text-stone-900"
                   }`}
                 >
-                  {m.text || (
+                  {m.text ? (
+                    m.role === "assistant" ? renderFormattedText(m.text) : m.text
+                  ) : (
                     <span className="inline-flex items-center gap-1 text-stone-500">
                       <span className="h-1.5 w-1.5 rounded-full bg-stone-400 animate-bounce" />
                       <span className="h-1.5 w-1.5 rounded-full bg-stone-400 animate-bounce [animation-delay:120ms]" />

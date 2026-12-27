@@ -80,7 +80,7 @@ export async function searchRestaurants(input: SearchInput): Promise<{
   });
 
   const currentTime = now();
-  const limit = Math.min(Math.max(input.limit ?? 5, 1), 10);
+  const limit = Math.min(Math.max(input.limit ?? 6, 1), 10);
   const maxPricePaise =
     input.maxPrice != null ? rupeesToPaise(input.maxPrice) : null;
   const FILLER = new Set([
@@ -280,15 +280,27 @@ export async function searchRestaurants(input: SearchInput): Promise<{
     results.push({ rest: r, eta: fastestEta, matching: top3 });
   }
 
+  // Pick top-ranked matches, with gentle variety across restaurants when many match
   results.sort((a, b) => {
     const ratingDiff =
       Number(b.rest.rating ?? 0) - Number(a.rest.rating ?? 0);
-    if (ratingDiff !== 0) return ratingDiff;
+    if (Math.abs(ratingDiff) > 0.3) return ratingDiff;
     if (a.eta !== b.eta) return a.eta - b.eta;
     return (a.matching[0]?.price ?? 0) - (b.matching[0]?.price ?? 0);
   });
 
-  const payload: RestaurantSearchResult[] = results.slice(0, limit).map((item) => ({
+  // Rotate evenly across the pool so repeated searches don't always show the exact same 3
+  const poolSize = Math.min(results.length, Math.max(limit * 2, limit));
+  const pool = results.slice(0, poolSize);
+  const rotated =
+    pool.length > limit
+      ? [
+          ...pool.slice(new Date().getMinutes() % pool.length),
+          ...pool.slice(0, new Date().getMinutes() % pool.length),
+        ]
+      : pool;
+
+  const payload: RestaurantSearchResult[] = rotated.slice(0, limit).map((item) => ({
     id: item.rest.id,
     name: sanitizeName(item.rest.name),
     cuisines: [sanitizeName(item.rest.cuisine)],
