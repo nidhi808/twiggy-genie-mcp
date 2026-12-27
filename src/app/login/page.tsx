@@ -4,31 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import BrandLogo from "@/components/BrandLogo";
-import { signInWithPopup } from "firebase/auth";
-import { getFirebaseAuth, googleProvider } from "@/lib/firebase";
-
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-      />
-    </svg>
-  );
-}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,7 +11,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
 
   useEffect(() => {
@@ -45,41 +19,6 @@ export default function LoginPage() {
       setError("Sign-in failed. Please try again.");
     }
   }, []);
-
-  async function continueWithGoogle() {
-    setError(null);
-    setGoogleLoading(true);
-    try {
-      const auth = getFirebaseAuth();
-      const cred = await signInWithPopup(auth, googleProvider);
-      const idToken = await cred.user.getIdToken();
-      const res = await fetch("/api/auth/firebase", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ idToken }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error?.message ?? "Google sign-in verification failed.");
-        return;
-      }
-      router.push(data?.isNew ? "/profile" : "/chat");
-      router.refresh();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("auth/configuration-not-found") || msg.includes("auth/operation-not-allowed")) {
-        setError(
-          "Enable Google Sign-In in Firebase Console (Authentication → Sign-in method → Google) for project twiggy-genie-mcp."
-        );
-      } else if (msg.includes("auth/popup-closed-by-user")) {
-        setError(null);
-      } else {
-        setError(msg || "Google sign-in failed.");
-      }
-    } finally {
-      setGoogleLoading(false);
-    }
-  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -144,15 +83,6 @@ export default function LoginPage() {
         )}
 
         <div className="space-y-2.5 mb-5">
-          <button
-            type="button"
-            onClick={continueWithGoogle}
-            disabled={googleLoading}
-            className="w-full py-2.5 px-4 rounded-lg border border-stone-300 bg-white text-stone-800 text-sm font-semibold hover:bg-stone-50 flex items-center justify-center gap-2.5 transition disabled:opacity-50"
-          >
-            <GoogleIcon />
-            {googleLoading ? "Signing in with Google..." : "Continue with Google"}
-          </button>
           <button
             type="button"
             onClick={continueAsGuest}
