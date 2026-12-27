@@ -1,0 +1,30 @@
+{
+  "name": "twiggy-genie-order-food-from-any-ai-assistant-over-mcp",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nidhi808/Twiggy-Genie-order-food-from-any-AI-assistant-over-MCP.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/nidhi808/Twiggy-Genie-order-food-from-any-AI-assistant-over-MCP/issues"
+  },
+  "homepage": "https://github.com/nidhi808/Twiggy-Genie-order-food-from-any-AI-assistant-over-MCP#readme",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
