@@ -186,6 +186,27 @@ export default function DiscoverPage() {
             />
           ))}
         </div>
+      ) : items.length === 0 && !error ? (
+        <div className="rounded-[24px] bg-warm-cream border border-outline p-10 text-center space-y-3">
+          <p className="font-headline text-lg font-semibold text-deep-espresso">
+            No matching restaurants found
+          </p>
+          <p className="text-sm text-on-surface-muted">
+            Try clearing your search, changing cuisine, or raising your max price.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setCuisine("All");
+              setMaxPrice("");
+              setVegOnly(false);
+            }}
+            className="px-5 py-2 rounded-full bg-burnt-orange hover:bg-burnt-orange-hover text-deep-espresso text-xs font-semibold"
+          >
+            Reset filters
+          </button>
+        </div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map((r) => (

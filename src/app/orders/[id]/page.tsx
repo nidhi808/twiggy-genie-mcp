@@ -126,8 +126,14 @@ export default function LiveOrderTrackingPage() {
   if (error && !order) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <div className="rounded-[24px] bg-burnt-orange-soft border border-red-300 p-6 text-red-800 text-sm">
-          {error}
+        <div className="rounded-[24px] bg-burnt-orange-soft border border-red-300 p-6 text-red-800 text-sm flex flex-wrap items-center justify-between gap-3">
+          <span>{error}</span>
+          <Link
+            href="/login"
+            className="px-4 py-1.5 rounded-full bg-burnt-orange text-deep-espresso text-xs font-semibold"
+          >
+            Sign in
+          </Link>
         </div>
       </div>
     );

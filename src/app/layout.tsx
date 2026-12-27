@@ -52,7 +52,7 @@ export default function RootLayout({
                 <BrandLogo variant="icon" surface="light" className="h-10 w-10" />
               </span>
             </Link>
-            <nav className="flex items-center gap-0.5 lg:gap-1.5 text-sm font-semibold text-deep-espresso whitespace-nowrap">
+            <nav className="flex items-center gap-0.5 lg:gap-1.5 text-sm font-semibold text-deep-espresso whitespace-nowrap overflow-x-auto max-w-[calc(100%-56px)] sm:max-w-none">
               <Link
                 href="/discover"
                 className="px-2.5 lg:px-3 py-2 rounded-full hover:bg-burnt-orange-soft transition-colors whitespace-nowrap"

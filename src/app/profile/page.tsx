@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import LocationPicker from "@/components/LocationPicker";
 
 const DIETS = ["veg", "jain", "eggetarian", "nonveg"] as const;
@@ -25,15 +26,28 @@ interface Profile {
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [signedOut, setSignedOut] = useState(false);
   const [customAllergen, setCustomAllergen] = useState("");
   const [status, setStatus] = useState<string | null>(null);
   const [mcpToken, setMcpToken] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/profile")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setProfile(d?.profile ?? null))
-      .catch(() => setStatus("Please sign in to view your profile."));
+    fetch("/api/profile", { cache: "no-store" })
+      .then(async (r) => {
+        if (r.status === 401) {
+          setSignedOut(true);
+          return;
+        }
+        if (!r.ok) {
+          setStatus("Failed to load profile.");
+          return;
+        }
+        const d = await r.json();
+        setProfile(d?.profile ?? null);
+      })
+      .catch(() => setStatus("Network error while loading profile."))
+      .finally(() => setLoading(false));
   }, []);
 
   async function save(e: React.FormEvent) {
@@ -55,21 +69,45 @@ export default function ProfilePage() {
   }
 
   async function mintToken() {
+    setStatus(null);
     const res = await fetch("/api/tokens", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ label: "web-profile" }),
     });
-    const data = await res.json();
-    if (res.ok) {
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.token) {
       setMcpToken(data.token);
+    } else {
+      setStatus(data?.error?.message ?? "Could not generate MCP token.");
     }
   }
 
-  if (!profile) {
+  if (loading) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-12 text-center text-stone-600">
-        {status ?? "Loading profile... (Make sure you are signed in.)"}
+      <div className="max-w-xl mx-auto px-4 py-12">
+        <div className="h-64 rounded-[24px] bg-warm-cream border border-outline animate-pulse" />
+      </div>
+    );
+  }
+
+  if (signedOut || !profile) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-12">
+        <div className="rounded-[24px] bg-warm-cream border border-outline p-8 text-center space-y-4">
+          <h1 className="font-headline text-xl font-semibold text-deep-espresso">
+            {signedOut ? "Sign in to manage your profile" : "Could not load profile"}
+          </h1>
+          <p className="text-sm text-on-surface-muted">
+            {status ?? "Your diet, allergens, city, and budget guardrails are saved to your account."}
+          </p>
+          <Link
+            href="/login"
+            className="inline-flex px-5 py-2.5 rounded-full bg-burnt-orange hover:bg-burnt-orange-hover text-deep-espresso text-sm font-semibold"
+          >
+            Sign in
+          </Link>
+        </div>
       </div>
     );
   }

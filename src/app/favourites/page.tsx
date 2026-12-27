@@ -333,7 +333,7 @@ export default function FavouritesPage() {
         >
           <span className="text-golden-yellow">●</span>
           <span>{toast}</span>
-          <Link href="/chat" className="text-golden-yellow underline ml-1">
+          <Link href="/cart" className="text-golden-yellow underline ml-1">
             View Bag
           </Link>
         </div>

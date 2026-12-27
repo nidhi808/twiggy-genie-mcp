@@ -34,7 +34,7 @@ interface CartItem {
 }
 
 interface CartState {
-  restaurant_name: string | null;
+  restaurant?: { id: string; name: string; is_open: boolean } | null;
   items: CartItem[];
   total: number;
   eta_minutes: number | null;
@@ -76,7 +76,7 @@ export default function RestaurantMenuPage() {
   const [dishes, setDishes] = useState<MenuDish[]>([]);
   const [profile, setProfile] = useState<ProfileState | null>(null);
   const [cart, setCart] = useState<CartState>({
-    restaurant_name: null,
+    restaurant: null,
     items: [],
     total: 0,
     eta_minutes: null,
@@ -803,9 +803,9 @@ export default function RestaurantMenuPage() {
                   <h2 className="font-headline text-lg font-semibold text-deep-espresso">
                     Your Food Bag
                   </h2>
-                  {cart.restaurant_name && (
+                  {cart.restaurant?.name && (
                     <p className="text-xs text-on-surface-muted">
-                      {cart.restaurant_name}
+                      {cart.restaurant.name}
                     </p>
                   )}
                 </div>
