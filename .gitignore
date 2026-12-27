@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+.pnp.*
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Misc
+.DS_Store
+*.log
+*.tsbuildinfo
+.vercel/
+.agents/mcp_config.json
+.cursor/mcp.json
+coverage/
+evals/results.jsonl
+data/twiggy_genie_v1.zip

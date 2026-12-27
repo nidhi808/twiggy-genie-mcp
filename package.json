@@ -1,30 +1,47 @@
 {
-  "name": "twiggy-genie-order-food-from-any-ai-assistant-over-mcp",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "twiggy-genie",
+  "version": "0.1.0",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:push": "tsx scripts/migrate.ts",
+    "db:generate": "drizzle-kit generate",
+    "seed": "tsx scripts/seed.ts",
+    "mcp:smoke": "tsx scripts/mcp-smoke.ts",
+    "eval": "tsx scripts/eval.ts"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/nidhi808/Twiggy-Genie-order-food-from-any-AI-assistant-over-MCP.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/nidhi808/Twiggy-Genie-order-food-from-any-AI-assistant-over-MCP/issues"
-  },
-  "homepage": "https://github.com/nidhi808/Twiggy-Genie-order-food-from-any-AI-assistant-over-MCP#readme",
   "dependencies": {
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/react": "^4.0.216",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "ai": "^7.1.20",
+    "baseline-browser-mapping": "^2.11.46",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
+    "jose": "^6.3.1",
+    "next": "^16.5.3",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/bcryptjs": "^3.0.0",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

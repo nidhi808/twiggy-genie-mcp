@@ -1,0 +1,241 @@
+import { eq, sql } from "drizzle-orm";
+import { db } from "@/server/db/client";
+import { dishes, restaurants, type Diet } from "@/server/db/schema";
+import { isRestaurantCurrentlyOpen, now } from "@/server/lib/time";
+import { paiseToRupees, rupeesToPaise } from "@/server/lib/money";
+import { etaMinutes } from "@/server/services/geo";
+import { getProfileRow } from "@/server/services/profile";
+import {
+  checkDish,
+  computeEffectiveConstraints,
+  sanitizeName,
+} from "@/server/services/guardrails";
+
+export interface SearchInput {
+  userId: string;
+  query?: string;
+  cuisine?: string;
+  vegOnly?: boolean;
+  maxPrice?: number; // rupees per dish
+  minRating?: number;
+  maxEtaMinutes?: number;
+  spiceLevel?: number;
+  diet?: Diet;
+  excludeAllergens?: string[];
+  limit?: number;
+}
+
+export interface DishSummary {
+  id: string;
+  name: string;
+  price: number;
+  is_veg: boolean;
+  is_jain: boolean;
+  veg_type: "veg" | "egg" | "nonveg";
+  spice_level: number | null;
+  allergens: string[];
+  prep_minutes: number;
+}
+
+export interface RestaurantSearchResult {
+  id: string;
+  name: string;
+  cuisines: string[];
+  rating: number | null;
+  eta_minutes: number;
+  matching_dishes: DishSummary[];
+}
+
+export async function searchRestaurants(input: SearchInput): Promise<{
+  restaurants: RestaurantSearchResult[];
+  note?: string;
+  applied_constraints: { diet: Diet; allergens: string[] };
+}> {
+  const profile = await getProfileRow(input.userId);
+  const constraints = computeEffectiveConstraints({
+    profileDiet: profile.diet,
+    profileAllergens: profile.allergens,
+    profileBudgetPaise: profile.defaultBudgetPaise,
+    requestDiet: input.vegOnly ? "veg" : input.diet,
+    requestAllergens: input.excludeAllergens,
+  });
+
+  const currentTime = now();
+  const limit = Math.min(Math.max(input.limit ?? 5, 1), 10);
+  const maxPricePaise =
+    input.maxPrice != null ? rupeesToPaise(input.maxPrice) : null;
+  const queryLower = input.query?.trim().toLowerCase() ?? "";
+  const cuisineLower = input.cuisine?.trim().toLowerCase() ?? "";
+
+  // Fetch all restaurants in user's city (20 per city -> tiny, fast)
+  const cityRestaurants = await db
+    .select({
+      id: restaurants.id,
+      name: restaurants.name,
+      city: restaurants.city,
+      cuisine: restaurants.cuisine,
+      lat: restaurants.lat,
+      lng: restaurants.lng,
+      rating: restaurants.rating,
+      openMinute: restaurants.openMinute,
+      closeMinute: restaurants.closeMinute,
+      isOpen: restaurants.isOpen,
+    })
+    .from(restaurants)
+    .where(sql`lower(${restaurants.city}) = lower(${profile.city})`);
+
+  const openRestaurants = cityRestaurants.filter((r) =>
+    isRestaurantCurrentlyOpen(r, currentTime)
+  );
+
+  const removedByFilter = {
+    closed: cityRestaurants.length - openRestaurants.length,
+    cuisine: 0,
+    rating: 0,
+    query: 0,
+    price: 0,
+    spice: 0,
+    eta: 0,
+    diet_or_allergen: 0,
+  };
+
+  let filteredRests = openRestaurants;
+  if (cuisineLower) {
+    const next = filteredRests.filter((r) =>
+      r.cuisine.toLowerCase().includes(cuisineLower)
+    );
+    removedByFilter.cuisine = filteredRests.length - next.length;
+    filteredRests = next;
+  }
+  if (input.minRating != null) {
+    const next = filteredRests.filter(
+      (r) => (r.rating != null ? Number(r.rating) : 0) >= input.minRating!
+    );
+    removedByFilter.rating = filteredRests.length - next.length;
+    filteredRests = next;
+  }
+
+  const userLoc = { lat: profile.lat, lng: profile.lng };
+  const results: Array<{
+    rest: (typeof filteredRests)[number];
+    eta: number;
+    matching: DishSummary[];
+  }> = [];
+
+  for (const r of filteredRests) {
+    const restDishes = await db
+      .select()
+      .from(dishes)
+      .where(eq(dishes.restaurantId, r.id));
+
+    const restMatchesQuery =
+      !queryLower ||
+      r.name.toLowerCase().includes(queryLower) ||
+      r.cuisine.toLowerCase().includes(queryLower);
+
+    const safeDishes: Array<{ dish: (typeof restDishes)[number]; eta: number }> =
+      [];
+
+    for (const d of restDishes) {
+      // Never match on restaurant description!
+      if (queryLower && !restMatchesQuery && !d.name.toLowerCase().includes(queryLower)) {
+        removedByFilter.query++;
+        continue;
+      }
+      if (maxPricePaise != null && d.pricePaise > maxPricePaise) {
+        removedByFilter.price++;
+        continue;
+      }
+      if (
+        input.spiceLevel != null &&
+        (d.spiceLevel == null || d.spiceLevel < input.spiceLevel)
+      ) {
+        removedByFilter.spice++;
+        continue;
+      }
+      const check = checkDish(d, constraints);
+      if (!check.allowed) {
+        removedByFilter.diet_or_allergen++;
+        continue;
+      }
+      const dishEta = etaMinutes(d.prepMinutes, { lat: r.lat, lng: r.lng }, userLoc);
+      if (input.maxEtaMinutes != null && dishEta > input.maxEtaMinutes) {
+        removedByFilter.eta++;
+        continue;
+      }
+      safeDishes.push({ dish: d, eta: dishEta });
+    }
+
+    if (safeDishes.length === 0) continue;
+
+    safeDishes.sort(
+      (a, b) =>
+        a.eta - b.eta ||
+        a.dish.pricePaise - b.dish.pricePaise ||
+        Number(b.dish.rating ?? 0) - Number(a.dish.rating ?? 0)
+    );
+
+    const fastestEta = safeDishes[0]!.eta;
+    const top3: DishSummary[] = safeDishes.slice(0, 3).map(({ dish: d }) => ({
+      id: d.id,
+      name: sanitizeName(d.name),
+      price: paiseToRupees(d.pricePaise),
+      is_veg: d.vegType === "veg",
+      is_jain: d.jainFriendly,
+      veg_type: d.vegType,
+      spice_level: d.spiceLevel,
+      allergens: d.allergens ?? [],
+      prep_minutes: d.prepMinutes,
+    }));
+
+    results.push({ rest: r, eta: fastestEta, matching: top3 });
+  }
+
+  results.sort((a, b) => {
+    const ratingDiff =
+      Number(b.rest.rating ?? 0) - Number(a.rest.rating ?? 0);
+    if (ratingDiff !== 0) return ratingDiff;
+    if (a.eta !== b.eta) return a.eta - b.eta;
+    return (a.matching[0]?.price ?? 0) - (b.matching[0]?.price ?? 0);
+  });
+
+  const payload: RestaurantSearchResult[] = results.slice(0, limit).map((item) => ({
+    id: item.rest.id,
+    name: sanitizeName(item.rest.name),
+    cuisines: [sanitizeName(item.rest.cuisine)],
+    rating: item.rest.rating != null ? Number(item.rest.rating) : null,
+    eta_minutes: item.eta,
+    matching_dishes: item.matching,
+  }));
+
+  let note: string | undefined;
+  if (payload.length === 0) {
+    // Never suggest relaxing diet or allergen constraints
+    const relaxable = [
+      ["price", removedByFilter.price],
+      ["eta", removedByFilter.eta],
+      ["spice", removedByFilter.spice],
+      ["rating", removedByFilter.rating],
+      ["cuisine", removedByFilter.cuisine],
+      ["query", removedByFilter.query],
+    ] as Array<[string, number]>;
+    relaxable.sort((a, b) => b[1] - a[1]);
+    const top = relaxable[0];
+    if (top && top[1] > 0) {
+      note = `No matching restaurants found. The "${top[0]}" filter removed the most options; consider asking the user if they want to relax it. Never relax diet or allergen rules.`;
+    } else if (removedByFilter.closed === cityRestaurants.length) {
+      note = `All restaurants in ${profile.city} are currently closed.`;
+    } else {
+      note = `No safe matching dishes found in ${profile.city} for the current diet and allergen rules.`;
+    }
+  }
+
+  return {
+    restaurants: payload,
+    note,
+    applied_constraints: {
+      diet: constraints.diet,
+      allergens: constraints.allergens,
+    },
+  };
+}
