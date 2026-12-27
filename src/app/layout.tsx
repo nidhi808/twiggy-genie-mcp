@@ -16,30 +16,41 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen flex flex-col">
-        <header className="border-b border-orange-200/70 bg-white/90 backdrop-blur sticky top-0 z-20">
-          <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+        <header className="border-b border-orange-200/60 bg-white/90 backdrop-blur-md sticky top-0 z-20 shadow-[0_1px_12px_rgba(234,88,12,0.06)]">
+          <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
             <Link
               href="/"
-              className="flex items-center gap-2 font-bold text-lg text-orange-600"
+              className="flex items-center gap-2.5 font-extrabold text-xl tracking-tight text-orange-600"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-orange-600 text-white text-sm">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-red-500 text-white text-sm shadow-sm">
                 TG
               </span>
-              Twiggy Genie
+              <span>
+                Twiggy <span className="text-stone-900">Genie</span>
+              </span>
             </Link>
-            <nav className="flex items-center gap-4 text-sm font-medium text-stone-700">
-              <Link href="/chat" className="hover:text-orange-600">
+            <nav className="flex items-center gap-1 sm:gap-2 text-sm font-medium text-stone-700">
+              <Link
+                href="/chat"
+                className="px-3 py-1.5 rounded-lg hover:bg-orange-50 hover:text-orange-600 transition"
+              >
                 Genie Chat
               </Link>
-              <Link href="/orders" className="hover:text-orange-600">
+              <Link
+                href="/orders"
+                className="px-3 py-1.5 rounded-lg hover:bg-orange-50 hover:text-orange-600 transition"
+              >
                 Orders
               </Link>
-              <Link href="/profile" className="hover:text-orange-600">
+              <Link
+                href="/profile"
+                className="px-3 py-1.5 rounded-lg hover:bg-orange-50 hover:text-orange-600 transition"
+              >
                 Profile
               </Link>
               <Link
                 href="/login"
-                className="px-3 py-1.5 rounded-lg bg-orange-600 text-white hover:bg-orange-700"
+                className="ml-1 px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold shadow-sm hover:from-orange-600 hover:to-orange-700 transition"
               >
                 Sign in
               </Link>
