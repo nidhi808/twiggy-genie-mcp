@@ -234,6 +234,20 @@ export default function SignupPage() {
               />
             </div>
           </div>
+          <label className="flex items-center gap-2.5 text-sm text-stone-800 cursor-pointer select-none rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2">
+            <input
+              type="checkbox"
+              checked={diet === "jain"}
+              onChange={(e) => setDiet(e.target.checked ? "jain" : "veg")}
+              className="h-4 w-4 accent-orange-600 rounded"
+            />
+            <span>
+              <span className="font-medium">Are you Jain?</span>{" "}
+              <span className="text-xs text-stone-600">
+                (Strictly Jain-friendly dishes only)
+              </span>
+            </span>
+          </label>
           <div>
             <label className="block text-sm font-medium mb-2">Allergens</label>
             <div className="flex flex-wrap gap-2 mb-2.5">
