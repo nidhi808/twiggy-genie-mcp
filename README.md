@@ -81,12 +81,10 @@ flowchart TB
     end
 
     DB[("Neon PostgreSQL 18<br/>(Drizzle ORM · 14 tables)")]
-    Firebase["Firebase Auth<br/>(Google OAuth RS256 JWKS)"]
 
     Web --> ChatAPI
     Web --> RestAPI
     Web --> SSE
-    Web --> Firebase
     ExternalMCP --> MCPEndpoint
     EvalRunner --> RestAPI
     EvalRunner --> MCPEndpoint
@@ -111,7 +109,7 @@ flowchart TB
 ```mermaid
 flowchart TD
     A["User opens Twiggy Genie"] --> B{"Signed in?"}
-    B -- "No" --> C["Login / Signup / Google OAuth / Guest"]
+    B -- "No" --> C["Login / Signup / Guest Demo"]
     C --> D["Set Profile: City, Address, Diet,<br/>Jain option, Allergens, Budget"]
     D --> E["Home / Discover / Genie AI Chat"]
     B -- "Yes" --> E
@@ -146,7 +144,7 @@ flowchart TD
 ## 5. Features
 
 ### Core Requirements (Mandatory)
-- **Auth & Profile (M1):** Email/password signup & login, Google OAuth via Firebase, demo Guest login, custom allergen tags, *"Are you Jain?"* toggle, pincode/location picker (6 Indian cities), and per-user data isolation.
+- **Auth & Profile (M1):** Email/password signup & login, 1-click Demo Guest login, custom allergen tags, *"Are you Jain?"* toggle, pincode/location picker (6 Indian cities), and per-user data isolation.
 - **Commerce API (M2):** City/cuisine/rating/veg/spice/price/ETA search (`ETA = prep + Haversine travel`), menus, single-restaurant carts, and time-derived order lifecycle simulator (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`).
 - **Remote MCP Server (M3):** Stateless Streamable HTTP endpoint at `/mcp` with per-user Bearer token auth and **8 typed tools** (input + output schemas validated via Zod & MCP SDK).
 - **Genie Web Agent (M4):** Uses the exact same `/mcp` tools via `@ai-sdk/mcp`. Supports multi-turn edits (*"make it two"*, *"swap for less spicy"*), clarifying questions, persistent conversation history, and mandatory preview before ordering.
@@ -174,7 +172,7 @@ flowchart TD
 | MCP Server & Client | `@modelcontextprotocol/sdk` (Streamable HTTP), `@ai-sdk/mcp` |
 | AI Agent & LLM | Vercel AI SDK (`streamText`), `@ai-sdk/google` (`gemini-3.5-flash-lite`) |
 | Database & ORM | Neon Serverless PostgreSQL 18, Drizzle ORM, `postgres` |
-| Authentication | Custom session cookies + SHA-256 hashed Bearer tokens + Firebase Auth (Google OAuth, RS256 JWKS via `jose`) |
+| Authentication | HttpOnly HS256 session cookies (`jose`) + `bcryptjs` + SHA-256 hashed Bearer tokens |
 | Validation & Testing | Zod, Vitest, custom MCP smoke test, Red-Team & Eval harnesses |
 | Deployment | Vercel (`sin1` Singapore region) |
 
@@ -287,8 +285,8 @@ You can also generate and revoke personal Bearer tokens anytime from **`/setting
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/nidhi808/Twiggy-Genie-order-food-from-any-AI-assistant-over-MCP.git
-cd Twiggy-Genie-order-food-from-any-AI-assistant-over-MCP
+git clone https://github.com/nidhi808/twiggy-genie-mcp.git
+cd twiggy-genie-mcp
 
 # 2. Install dependencies (pnpm only)
 pnpm install
@@ -302,7 +300,6 @@ cp .env.example .env
 #   LLM_MODEL=gemini-3.5-flash-lite
 #   APP_URL=http://localhost:3000
 #   SIM_SPEED=1
-#   NEXT_PUBLIC_FIREBASE_*=<optional, for Google Sign-In>
 
 # 4. Push schema & seed dataset (120 restaurants, 3,000 dishes)
 pnpm db:push
@@ -325,8 +322,8 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ### Vercel Deployment (`sin1`)
 
 1. Import the GitHub repo into Vercel and set region to **`sin1` (Singapore)**.
-2. Configure environment variables: `DATABASE_URL`, `SESSION_SECRET`, `GOOGLE_GENERATIVE_AI_API_KEY`, `LLM_MODEL=gemini-3.5-flash-lite`, `APP_URL=<live-url>`, `SIM_SPEED=1`, and `NEXT_PUBLIC_FIREBASE_*` (leave `FORCE_NOW` **unset**).
-3. Deploy and add your live domain under Firebase Console → Authentication → Settings → Authorized domains (if using Google Sign-In).
+2. Configure environment variables: `DATABASE_URL`, `SESSION_SECRET`, `GOOGLE_GENERATIVE_AI_API_KEY`, `LLM_MODEL=gemini-3.5-flash-lite`, `APP_URL=<live-url>`, `SIM_SPEED=1` (leave `FORCE_NOW` **unset**).
+3. Deploy the project to Vercel.
 4. Verify live deployment:
    ```bash
    pnpm mcp:smoke https://twiggy-genie-mcp-ecru.vercel.app
@@ -363,16 +360,17 @@ scripts/ · tests/    DB migrate/seed, mcp-smoke, redteam, 25-intent eval harnes
 |---|---|
 | Target URL | `https://twiggy-genie-mcp-ecru.vercel.app` |
 | Model (price table date) | `gemini-3.5-flash-lite` (`2026-12-27`) |
-| Intents run | **25** |
-| Passed | **22/25 (88.0%)** |
-| Reported failures / violations | **3** (`Intent #4`: `no_question_asked`; `Intent #6`: `fetch failed`; `Intent #17`: `fetch failed`) |
-| Avg tool calls | **1.72** |
-| Latency (p50 / p95) | **22,329 ms / 57,903 ms** |
-| Tokens (input / output) | **130,891 / 4,263** |
-| Estimated cost | **$0.01479 USD** |
+| Intents run | **25** (fresh run, no `--resume`) |
+| Passed | **13/25 (52.0%)** |
+| Failed intents | **12** (11 `no_order_placed`, 1 `did_not_ask_confirm_above_2000`) |
+| Constraint violations | **0** *(zero diet, allergen, budget, injection, or unconfirmed-order violations)* |
+| Avg tool calls | **2.00** |
+| Latency (p50 / p95) | **20,783 ms / 65,452 ms** |
+| Tokens (input / output) | **149,585 / 4,323** |
+| Estimated cost | **$0.01669 USD** |
 
 ### One Real Failure & What Was Changed
-- **Failure observed (`Intent #4: no_question_asked`):** On an ambiguous prompt with no food cue, the model proactively ran `search_restaurants` instead of asking one clarifying question first, leaving `Intent #4` failing the clarifying-question check in the real live run (kept unedited in the table above).
+- **Failure observed (`no_order_placed` on 11 intents, plus `Intent #5: did_not_ask_confirm_above_2000`):** Tightening `scripts/eval.ts` to require an actual placed order after `"yes"` exposed that on single-shot order prompts, `gemini-3.5-flash-lite` often returned search options and asked the user which dish to pick instead of adding the top safe match and calling `preview_order` immediately. Zero constraint violations occurred (**0/25**). Both metrics (`Failed intents: 12` vs `Constraint violations: 0`) are published honestly and unedited above.
 - **Related earlier failure fixed in code:** When a user searched for `"modak"` (not in the dataset), Genie previously guessed it was blocked because of `dairy`. We fixed `src/server/services/search.ts` to check city-wide existence **before** diet/allergen/price/ETA filters (returning `"No dish or restaurant named '<query>' is available in <city>."`) and tightened `src/server/agent/prompt.ts` to forbid guessing unavailable ingredients.
 
 ---
@@ -400,7 +398,7 @@ scripts/ · tests/    DB migrate/seed, mcp-smoke, redteam, 25-intent eval harnes
 | M3 Remote MCP Server (`/mcp`) | Done (8 typed tools with `inputSchema` & `outputSchema`, Bearer auth, `Origin` check) |
 | M4 Genie Web Agent (`/chat`) | Done (calls live `/mcp` via `@ai-sdk/mcp`, multi-turn edits, clarifying questions, yes-gate) |
 | M5 Guardrails in Code | Done (allergen, diet, budget, >₹2,000 stage-2, cart hash, prompt-injection stripping) |
-| M6 Evals (`scripts/eval.ts`) | Done (**22/25 PASS (88.0%)** on live Vercel URL — see [`evals/REPORT.md`](./evals/REPORT.md)) |
+| M6 Evals (`scripts/eval.ts`) | Done (**13/25 PASS (52.0%)**, **0 constraint violations** on live Vercel URL — see [`evals/REPORT.md`](./evals/REPORT.md)) |
 | G1 Streaming Tool Trace | Done (collapsible tool steps + instant cart refresh) |
 | G2 Preference Memory | Done (`topItems(userId, 3)` injected as data) |
 | G3 Live Order Tracking | Done (animated scooter timeline via SSE) |

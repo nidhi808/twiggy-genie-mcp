@@ -132,7 +132,7 @@ sequenceDiagram
 | **Agent Integration** | **`@ai-sdk/mcp` + Vercel AI SDK (`streamText`)** | Genie consumes the **exact same `/mcp` endpoint** as external clients — one source of truth for tools and guardrails. Native UI message streaming renders live tool traces. | Eliminates duplicated tool definitions that drift out of sync with the MCP server. |
 | **LLM** | **Google Gemini (`gemini-3.5-flash-lite`) via `@ai-sdk/google`** | Fast multi-turn tool calling with strong cost efficiency (~$0.015 for a 25-intent live evaluation) and free-tier availability. | Chosen over heavier models to keep latency and per-order cost low while relying on code guardrails for correctness. |
 | **Validation** | **Zod** | Single schema definition validates environment variables, HTTP request bodies, MCP `inputSchema` / `outputSchema`, and dataset seed rows. | Fail-closed validation at every trust boundary. |
-| **Auth** | **HttpOnly HS256 Cookies (`jose`) + SHA-256 Hashed Bearer Tokens + `bcryptjs`** | Clean per-user isolation for browser sessions and revocable expiring API tokens for MCP clients. Plaintext tokens are shown once and never stored. | Removed Firebase OAuth during final hardening to eliminate unnecessary client SDK dependencies (115 packages removed) and keep auth self-contained. |
+| **Auth** | **HttpOnly HS256 Cookies (`jose`) + SHA-256 Hashed Bearer Tokens + `bcryptjs`** | Clean per-user isolation for browser sessions and revocable expiring API tokens for MCP clients. Plaintext tokens are shown once and never stored. | Self-contained auth with zero third-party OAuth client SDK dependencies. |
 | **Styling & Brand** | **Tailwind CSS + Poppins/Inter/JetBrains Mono + Custom SVG** | Warm apricot/cream/espresso palette from Stitch AI with zero `backdrop-blur` overhead and crisp official Twiggy Genie SVG branding. | Fast rendering on desktop and mobile with accessible contrast. |
 | **Testing & Eval** | **Vitest + `mcp-smoke.ts` + `redteam.ts` + `eval.ts`** | Covers unit logic, live MCP contract, 12 adversarial attacks, and 25-intent end-to-end LLM evaluation from reproducible CLI commands. | Honest automated measurement instead of manual spot checks. |
 | **Hosting** | **Vercel (`sin1` — Singapore)** | Co-located in Singapore with Neon (`ap-southeast-1`) for minimal DB round-trip latency, automatic HTTPS, and native Next.js 16 support. | Stays live continuously on Hobby tier with zero manual server maintenance. |
@@ -191,7 +191,7 @@ Defined in [`src/server/db/schema.ts`](./src/server/db/schema.ts). All monetary 
 ### `src/app/api/` — REST & Streaming Endpoints
 | Endpoint Group | Purpose |
 |---|---|
-| `auth/{signup,login,logout,guest,me}` | Session cookie authentication, guest demo account creation, and current user/profile fetch (`google/*` optional OAuth callback routes). |
+| `auth/{signup,login,logout,guest,me}` | Session cookie authentication, guest demo account creation, and current user/profile fetch. |
 | `profile` | `GET`/`PUT` user profile; updates automatically invalidate pending order confirmations via `cart_hash`. |
 | `tokens`, `tokens/[id]` | Create (one-time plaintext return), list, and revoke SHA-256 hashed MCP Bearer tokens. |
 | `eval/token` | Public contract endpoint creating a fresh user with `{diet, allergens, city, budget}` and returning `{"token":"tw_..."}`. |
